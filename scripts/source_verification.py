@@ -13,6 +13,7 @@ from scripts.browser_collection import SOURCE as BROWSER_SOURCE, valid as browse
 from scripts.barclays_jobs import SOURCE as BARCLAYS_SOURCE, valid as barclays_valid
 from scripts.capgemini_jobs import SOURCE as CAPGEMINI_SOURCE, valid as capgemini_valid
 from scripts.crowe_jobs import SOURCE as CROWE_SOURCE, valid as crowe_valid
+from scripts.employer_expansion import SOURCE as EXPANSION_SOURCE, valid as expansion_valid
 
 def approved_boards(cfg):
     return [b for b in cfg.get("lever_employers",[])
@@ -25,6 +26,8 @@ def approved_smartrecruiters(cfg):
 def verified_job(job,cfg,now):
     if not fresh(job,now):
         return False
+    if job.get("source")==EXPANSION_SOURCE:
+        return expansion_valid(job,cfg,now)
     if job.get("source")==CROWE_SOURCE:
         return crowe_valid(job,cfg)
     if job.get("source")==CAPGEMINI_SOURCE:

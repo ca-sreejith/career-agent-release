@@ -10,7 +10,7 @@ from scripts.preview_jobs import timestamp
 
 def tier(job):
     source=job.get("source")
-    if source in {"Official employer careers","Official employer browser careers","Official Barclays careers","Official Capgemini careers","Official Crowe careers"}:
+    if source in {"Official employer careers","Official employer browser careers","Official Barclays careers","Official Capgemini careers","Official Crowe careers","Official expansion careers"}:
         return "A"
     if source in {"Employer via Lever","Employer via SmartRecruiters"}:
         return "B"

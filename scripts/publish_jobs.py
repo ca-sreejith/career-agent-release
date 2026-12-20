@@ -14,7 +14,7 @@ from scripts import youth4work, lever_jobs, preview_jobs, greenhouse_jobs, offic
 from scripts.salary import jobicy_salary
 from scripts.source_verification import approved_boards, approved_smartrecruiters, verified_current_jobs
 from scripts.delivery_rules import required_ca, commerce_match, fresh as is_fresh, refresh_queue, public_batches, delivery_done, reservation
-from scripts import state_store, quality_control, system_health, browser_collection, barclays_jobs, capgemini_jobs, crowe_jobs
+from scripts import state_store, quality_control, system_health, browser_collection, barclays_jobs, capgemini_jobs, crowe_jobs, employer_expansion
 from scripts.priority_jobs import ca_match, employer_tags, load_registry, select_private, private_match_reason
 
 API = "https://jobicy.com/api/v2/remote-jobs?count=100"
@@ -218,6 +218,7 @@ def configured_sources(mode, cfg, state, now):
         "himalayas": collect_himalayas,
         "lever": lambda n: lever_jobs.collect(n, approved_boards(cfg) if mode == "publish" else cfg["lever_employers"], adapter_health.setdefault("lever",{})),
         "greenhouse": lambda n: greenhouse_jobs.collect(n, cfg.get("greenhouse_employers",[])),
+        "employer_expansion": lambda n: employer_expansion.collect(n,cfg,adapter_health.setdefault("employer_expansion",{})),
         "crowe_india": lambda n: crowe_jobs.collect(n,cfg,adapter_health.setdefault("crowe_india",{})),
         "capgemini_india": lambda n: capgemini_jobs.collect(n,cfg,adapter_health.setdefault("capgemini_india",{})),
         "barclays_india": lambda n: barclays_jobs.collect(n,cfg,adapter_health.setdefault("barclays_india",{})),
@@ -241,7 +242,7 @@ def configured_sources(mode, cfg, state, now):
         # The cron and source intervals share a two-hour cadence. A small
         # scheduling tolerance avoids skipping a full cycle on second-level jitter.
         grace = dt.timedelta(minutes=2) if mode == "publish" and interval == 2 else dt.timedelta()
-        if not last or now-last >= dt.timedelta(hours=interval)-grace:
+        if (name=="employer_expansion" and mode=="preview") or not last or now-last >= dt.timedelta(hours=interval)-grace:
             selected.append((name, adapters[name]))
     return selected
 
@@ -446,6 +447,10 @@ def main():
         telegram(admin, f"Private preview: {len(unique)} candidates; {len(approved)} approved employer roles; {len(new_leads)} new job-board leads; {len(leads)} retained fresh leads; {matched_count} matched employer roles. No public posts.")
         if report:
             telegram(admin, "Job-board discovery: "+ "; ".join(f"{site}: {report.get('counts',{}).get(site,0)} leads; {status}" for site,status in report.get("status",{}).items()))
+        expansion_health={}
+        employer_expansion.collect(now,cfg,expansion_health)
+        if expansion_health:
+            telegram(admin, system_health.expansion_report(expansion_health))
         counts = {}
         for j in fresh:
             counts[j["source"]] = counts.get(j["source"], 0) + 1

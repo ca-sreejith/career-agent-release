@@ -55,6 +55,17 @@ jobs:
             python3 -m scripts.browser_collection > /tmp/career-browser.log 2>&1
           fi
         continue-on-error: true
+      - name: Probe additional official employers
+        run: |
+          if python3 -c 'import json, os, datetime as dt; from pathlib import Path; from scripts.employer_expansion import due; p=Path("data/publishing-state.json"); state=json.loads(p.read_text()) if p.exists() else {}; raise SystemExit(not due(json.load(open("config/sources.json")),state,dt.datetime.now(dt.timezone.utc),os.getenv("MODE","preview")))'; then
+            if [ ! -x .browser-venv/bin/python ]; then
+              python3 -m venv .browser-venv
+              .browser-venv/bin/pip install playwright==1.56.0
+              .browser-venv/bin/python -m playwright install chromium
+            fi
+            timeout 170s .browser-venv/bin/python -m scripts.employer_expansion > /tmp/career-expansion.log 2>&1
+          fi
+        continue-on-error: true
       - name: Discover and deliver
         env:
           CAREER_STATE_REPOSITORY: ${{ secrets.CAREER_STATE_REPOSITORY }}
@@ -85,4 +96,4 @@ jobs:
       - name: Remove private runtime files
         if: always()
         run: |
-          rm -f data/publishing-state.json data/.publishing-state-sha data/*.tmp data/.*.tmp run-health.json run-health.tmp /tmp/career-*.log
+          rm -f data/publishing-state.json data/.publishing-state-sha data/*.tmp data/.*.tmp run-health.json run-health.tmp expansion-current.json expansion-current.tmp /tmp/career-*.log

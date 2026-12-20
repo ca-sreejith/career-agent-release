@@ -56,7 +56,7 @@ def format_report(r):
             early=h["early_career_search"]
             lines.append(f"  EY early careers (SAP): {early.get('keyword')} | {early.get('status')} | {early.get('verified',0)} verified; partial")
     for name,h in r.get("source_health",{}).items():
-        if name!="official_careers":
+        if name not in {"official_careers","employer_expansion"}:
             lines.append(f"{name}: {h.get('status')} | {h.get('matches')} matches")
             for board,b in h.get("boards",{}).items():
                 extra=f" | {b['advertised_open_jobs']} advertised / {b.get('matches',0)} verified samples" if b.get("advertised_open_jobs") is not None else ""
@@ -80,6 +80,16 @@ def format_report(r):
         "Source results and observed IDs are not an independent market census. Unclassified or inaccessible listings are not counted as verified."])
     return "\n".join(lines)[:3500]
 
+def expansion_report(boards):
+    lines=["CAREER AGENT — EMPLOYER EXPANSION", "Pilot checks only until each source is explicitly approved. No coverage certification."]
+    for name,b in sorted(boards.items()):
+        reason=", ".join(f"{k} {v}" for k,v in sorted(b.get("outcomes",{}).items()))
+        lines.append(f"{name}: {b.get('status','unknown')} | {b.get('checked',0)}/{b.get('candidates',0)} checked | {b.get('matches',0)} verified samples | {b.get('approval','pilot_only')}")
+        if reason:
+            lines.append("  "+reason)
+    return "\n".join(lines)[:3500]
+
+
 def main():
     from scripts.publish_jobs import telegram
     admin=os.environ.get("TELEGRAM_ADMIN_CHAT_ID","")
@@ -89,6 +99,9 @@ def main():
     if r.get("status")=="running":
         r["status"]="failed or interrupted (last checkpoint)"
     telegram(admin,format_report(r))
+    expansion=r.get("source_health",{}).get("employer_expansion",{})
+    if expansion.get("last_attempt")==r.get("at") and expansion.get("boards"):
+        telegram(admin,expansion_report(expansion["boards"]))
 
 if __name__=="__main__":
     main()

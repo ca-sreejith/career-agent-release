@@ -645,5 +645,38 @@
     "aliases": [],
     "adapter": "research",
     "publish": false
+  },
+  {
+    "id": "exl",
+    "name": "EXL",
+    "urls": [
+      "https://www.exlservice.com/careers"
+    ],
+    "aliases": [],
+    "adapter": "research",
+    "publish": false,
+    "category": "corporate"
+  },
+  {
+    "id": "genpact",
+    "name": "Genpact",
+    "urls": [
+      "https://www.genpact.com/careers"
+    ],
+    "aliases": [],
+    "adapter": "research",
+    "publish": false,
+    "category": "corporate"
+  },
+  {
+    "id": "jpmorgan",
+    "name": "JPMorgan Chase",
+    "urls": [
+      "https://www.jpmorganchase.com/communities/india"
+    ],
+    "aliases": [],
+    "adapter": "research",
+    "publish": false,
+    "category": "corporate"
   }
 ]

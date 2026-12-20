@@ -83,6 +83,12 @@
       "enabled": true,
       "publish": true,
       "interval_hours": 2
+    },
+    {
+      "id": "employer_expansion",
+      "enabled": true,
+      "publish": true,
+      "interval_hours": 12
     }
   ],
   "lever_employers": [
@@ -410,5 +416,210 @@
     "approved_for_publishing": true,
     "official_careers_evidence": "https://careers.crowe.com/search-results",
     "coverage": "bounded_india_index_and_sitemap_not_full_employer"
-  }
+  },
+  "expansion_employers": [
+    {
+      "id": "bdo_india",
+      "company": "BDO India",
+      "official_careers_evidence": "https://www.bdo.in/en-gb/careers",
+      "enabled": true,
+      "approved_for_publishing": false,
+      "portals": [
+        {
+          "index": "https://www.bdo.in/en-gb/careers/new-job-openings",
+          "detail_pattern": "/en-gb/careers/new-job-openings/[^/?#]+/?",
+          "aliases": [
+            "BDO",
+            "BDO India",
+            "BDO India Services Private Limited",
+            "BDO India LLP"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grant_thornton_bharat",
+      "company": "Grant Thornton Bharat",
+      "official_careers_evidence": "https://www.grantthornton.in/careers/",
+      "enabled": true,
+      "approved_for_publishing": false,
+      "portals": [
+        {
+          "index": "https://www.grantthornton.in/careers/discover-the-possibilities/experienced-hires/",
+          "detail_pattern": "/(?:en/)?careers/(?:jobs|job-openings|vacancies)/[^/?#]+/?",
+          "aliases": [
+            "Grant Thornton Bharat",
+            "Grant Thornton Bharat LLP"
+          ]
+        },
+        {
+          "index": "https://www.grantthornton.in/en/careers/discover-the-possibilities/",
+          "detail_pattern": "/(?:en/)?careers/(?:jobs|job-openings|vacancies)/[^/?#]+/?",
+          "aliases": [
+            "Grant Thornton Bharat",
+            "Grant Thornton Bharat LLP"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "forvis_mazars_india",
+      "company": "Forvis Mazars India",
+      "official_careers_evidence": "https://careers-asia.forvismazars.com/india/",
+      "enabled": true,
+      "approved_for_publishing": false,
+      "portals": [
+        {
+          "index": "https://careers-asia.forvismazars.com/jobs/",
+          "detail_pattern": "/job-offer/[^/?#]+/?",
+          "aliases": [
+            "Forvis Mazars",
+            "Forvis Mazars India",
+            "Mazars",
+            "Mazars India"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rsm_india",
+      "company": "RSM India",
+      "official_careers_evidence": "https://www.rsm.global/india/careers",
+      "enabled": true,
+      "approved_for_publishing": false,
+      "portals": [
+        {
+          "index": "https://www.rsm.global/india/careers",
+          "detail_pattern": "/india/(?:career|careers|job|jobs)/[^/?#]+/?",
+          "aliases": [
+            "RSM India",
+            "RSM"
+          ]
+        },
+        {
+          "index": "https://jobs.rsmus.com/?country=India&page=1",
+          "detail_pattern": "/(?:job|jobs|job-details)/[^/?#]+(?:/[^/?#]+)*/?",
+          "aliases": [
+            "RSM",
+            "RSM US LLP",
+            "RSM US India",
+            "RSM US Integrated Services India Private Limited"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nexdigm",
+      "company": "Nexdigm",
+      "official_careers_evidence": "https://www.nexdigm.com/careers/current-openings/",
+      "enabled": true,
+      "approved_for_publishing": false,
+      "portals": [
+        {
+          "index": "https://www.nexdigm.com/careers/current-openings/",
+          "detail_pattern": "/(?:careers/)?career-details/?\\?id=[A-Za-z0-9_-]{5,80}",
+          "aliases": [
+            "Nexdigm",
+            "Nexdigm Private Limited"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nangia_nxt",
+      "company": "Nangia Nxt",
+      "official_careers_evidence": "https://nangianxt.com/career/",
+      "enabled": true,
+      "approved_for_publishing": false,
+      "portals": [
+        {
+          "index": "https://nangianxt.com/career/",
+          "detail_pattern": "/careers/[^/?#]+/?",
+          "aliases": [
+            "Nangia Nxt",
+            "Nangia Andersen",
+            "Nangia Andersen LLP"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exl_india",
+      "company": "EXL",
+      "official_careers_evidence": "https://www.exlservice.com/careers",
+      "enabled": true,
+      "approved_for_publishing": false,
+      "portals": [
+        {
+          "index": "https://fa-ewjt-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2/jobs?location=India&locationId=300000000467203&locationLevel=country&mode=job-location",
+          "detail_pattern": "/hcmUI/CandidateExperience/en/sites/CX_2/(?:requisitions/)?job/\\d+/?",
+          "aliases": [
+            "EXL",
+            "EXL Service",
+            "EXL Service.com (India) Private Limited",
+            "EXL Talent Acquisition Team"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "genpact_india",
+      "company": "Genpact",
+      "official_careers_evidence": "https://www.genpact.com/careers",
+      "enabled": true,
+      "approved_for_publishing": false,
+      "portals": [
+        {
+          "index": "https://genpact.wd108.myworkdayjobs.com/External_Careers",
+          "detail_pattern": "/(?:[a-z]{2}-[A-Z]{2}/)?External_Careers/job/[^?#]+_[A-Za-z0-9-]+/?",
+          "aliases": [
+            "Genpact",
+            "Genpact India",
+            "Genpact India Private Limited"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jpmorgan_india",
+      "company": "JPMorgan Chase",
+      "official_careers_evidence": "https://www.jpmorganchase.com/communities/india",
+      "enabled": true,
+      "approved_for_publishing": false,
+      "portals": [
+        {
+          "index": "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/jobs?location=India&locationId=300000000289360&locationLevel=country&selectedPostingDatesFacet=7",
+          "detail_pattern": "/hcmUI/CandidateExperience/en/sites/CX_1001/(?:requisitions/)?job/\\d+/?",
+          "aliases": [
+            "JPMorgan Chase",
+            "JPMorganChase",
+            "JPMorgan Chase & Co.",
+            "J.P. Morgan",
+            "JPMorgan Chase Bank, N.A."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "goldman_sachs_india",
+      "company": "Goldman Sachs",
+      "official_careers_evidence": "https://www.goldmansachs.com/worldwide/india/careers/",
+      "enabled": true,
+      "approved_for_publishing": false,
+      "portals": [
+        {
+          "index": "https://higher.gs.com/results?LOCATION=Bengaluru%7CHyderabad%7CMumbai&page=1&sort=RELEVANCE",
+          "detail_pattern": "/roles/\\d+/?",
+          "aliases": [
+            "Goldman Sachs",
+            "Goldman Sachs Group",
+            "The Goldman Sachs Group, Inc."
+          ],
+          "apply_hosts": [
+            "hdpc.fa.us2.oraclecloud.com"
+          ]
+        }
+      ]
+    }
+  ]
 }
