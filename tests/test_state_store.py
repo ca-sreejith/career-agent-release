@@ -69,6 +69,9 @@ class StateStoreTests(unittest.TestCase):
             {"private": True, "id": 12345}, {"content": {"sha": B}}]) as req:
             store.persist(STATE)
         self.assertEqual(req.call_args.kwargs["body"]["sha"], A)
+        self.assertEqual(req.call_args.kwargs["body"]["author"], state_store.COMMIT_IDENTITY)
+        self.assertEqual(req.call_args.kwargs["body"]["committer"], state_store.COMMIT_IDENTITY)
+        self.assertTrue(state_store.COMMIT_IDENTITY["email"].endswith("@users.noreply.github.com"))
         self.assertEqual(json.loads(base64.b64decode(req.call_args.kwargs["body"]["content"])), STATE)
         self.assertEqual(self.sha.read_text().strip(), B)
 

@@ -13,6 +13,7 @@ STATE_PATH = "data/publishing-state.json"
 API = "https://api.github.com"
 BRANCH = "main"
 HEX_SHA = re.compile(r"[0-9a-f]{40}")
+COMMIT_IDENTITY = {"name": "github-actions[bot]", "email": "41898282+github-actions[bot]@users.noreply.github.com"}
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -102,6 +103,7 @@ class StateStore:
             "message": "Update career agent delivery state",
             "content": base64.b64encode(raw).decode("ascii"),
             "sha": previous, "branch": BRANCH,
+            "author": COMMIT_IDENTITY, "committer": COMMIT_IDENTITY,
         })
         sha = current.get("content", {}).get("sha", "")
         if not HEX_SHA.fullmatch(sha):
