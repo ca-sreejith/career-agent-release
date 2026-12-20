@@ -13,7 +13,7 @@ from scripts.preview_jobs import ROLE, QUAL, clean, timestamp
 from scripts import youth4work, lever_jobs, preview_jobs, greenhouse_jobs, official_careers, board_discovery, smartrecruiters_jobs, external_careers, public_big4
 from scripts.salary import jobicy_salary
 from scripts.source_verification import approved_boards, approved_smartrecruiters, verified_current_jobs
-from scripts.delivery_rules import required_ca, commerce_match, fresh as is_fresh, refresh_queue, public_batches, delivery_done, reservation
+from scripts.delivery_rules import IST, required_ca, commerce_match, fresh as is_fresh, refresh_queue, public_batches, delivery_done, reservation
 from scripts import state_store, quality_control, system_health, browser_collection, barclays_jobs, capgemini_jobs, crowe_jobs, employer_expansion
 from scripts.priority_jobs import ca_match, employer_tags, load_registry, select_private, private_match_reason
 
@@ -108,6 +108,14 @@ def _known(value):
     return value if value.casefold() not in {"", "not stated", "not disclosed", "unknown", "see listing", "n/a", "unspecified"} else ""
 
 
+def posting_display(j):
+    if j.get("date_evidence")=="workday_bounded_relative_date":
+        observed=timestamp(j.get("date_observed_at"))
+        if observed and type(j.get("date_window_days")) is int:
+            return "Within "+str(j["date_window_days"])+" days as of "+observed.astimezone(IST).strftime("%d %b %Y")+" (employer-reported)"
+    return j.get("date","")
+
+
 def format_job(j):
     # Keep source attribution and posting date, and never invent missing eligibility.
     lines = [
@@ -122,7 +130,7 @@ def format_job(j):
     if qualifications:
         lines.append("Qualifications mentioned: " + qualifications)
     if j.get("date"):
-        lines.append("Date posted: " + _line(j["date"]))
+        lines.append("Date posted: " + _line(posting_display(j)))
     salary = _known(j.get("salary_display"))
     if not salary and j.get("salary"):
         salary = "₹" + _line(j["salary"]) + " lakh/year"
@@ -242,7 +250,11 @@ def configured_sources(mode, cfg, state, now):
         # The cron and source intervals share a two-hour cadence. A small
         # scheduling tolerance avoids skipping a full cycle on second-level jitter.
         grace = dt.timedelta(minutes=2) if mode == "publish" and interval == 2 else dt.timedelta()
-        if (name=="employer_expansion" and mode=="preview") or not last or now-last >= dt.timedelta(hours=interval)-grace:
+        if name=="employer_expansion":
+            if employer_expansion.due(cfg,state,now,mode):
+                selected.append((name,adapters[name]))
+            continue
+        if not last or now-last >= dt.timedelta(hours=interval)-grace:
             selected.append((name, adapters[name]))
     return selected
 
@@ -309,7 +321,7 @@ def private_ca_digest(candidates):
         if not reason:
             continue
         salary = j.get("salary_display") or ("₹"+j["salary"]+" lakh/year" if j.get("salary") else "Not disclosed in available data")
-        item = "\n"+j["title"]+" | "+j["company"]+"\n"+j["geo"]+"\nMatch: "+reason+"\nDate posted: "+j["date"]+"\nExperience: "+j["level"]+"\nSalary: "+salary+"\nApply / full eligibility: "+j["link"]+"\n"
+        item = "\n"+j["title"]+" | "+j["company"]+"\n"+j["geo"]+"\nMatch: "+reason+"\nDate posted: "+posting_display(j)+"\nExperience: "+j["level"]+"\nSalary: "+salary+"\nApply / full eligibility: "+j["link"]+"\n"
         if j.get("discovered_on"):
             item += "Also discovered on: " + ", ".join({"linkedin":"LinkedIn","indeed":"Indeed","naukri":"Naukri"}[site] for site in j["discovered_on"]) + "\n"
         if len((message+item).encode("utf-16-le"))//2 > 3600:

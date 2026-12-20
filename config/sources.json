@@ -498,7 +498,7 @@
         },
         {
           "index": "https://jobs.rsmus.com/?country=India&page=1",
-          "detail_pattern": "/(?:job|jobs|job-details)/[^/?#]+(?:/[^/?#]+)*/?",
+          "detail_pattern": "/(?:posting|job|jobs|job-details)/[^/?#]+(?:/[^/?#]+)*/?",
           "aliases": [
             "RSM",
             "RSM US LLP",
