@@ -1,0 +1,21 @@
+name: Career quality checks
+on:
+  push:
+    paths:
+      - '.github/workflows/career-*.yml'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'config/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Run regression tests
+        run: python3 -m unittest discover -s tests -q

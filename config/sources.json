@@ -1,0 +1,414 @@
+{
+  "sources": [
+    {
+      "id": "youth4work",
+      "enabled": true,
+      "publish": false,
+      "interval_hours": 1
+    },
+    {
+      "id": "jobicy",
+      "enabled": true,
+      "publish": false,
+      "interval_hours": 1
+    },
+    {
+      "id": "himalayas",
+      "enabled": true,
+      "publish": false,
+      "interval_hours": 24
+    },
+    {
+      "id": "lever",
+      "enabled": true,
+      "publish": true,
+      "interval_hours": 2
+    },
+    {
+      "id": "jobspy",
+      "enabled": false,
+      "publish": false,
+      "interval_hours": 24
+    },
+    {
+      "id": "greenhouse",
+      "enabled": true,
+      "publish": false,
+      "interval_hours": 24
+    },
+    {
+      "id": "official_careers",
+      "enabled": true,
+      "publish": true,
+      "interval_hours": 2
+    },
+    {
+      "id": "smartrecruiters",
+      "enabled": true,
+      "publish": true,
+      "interval_hours": 2
+    },
+    {
+      "id": "external_careers",
+      "enabled": true,
+      "publish": false,
+      "interval_hours": 2
+    },
+    {
+      "id": "public_big4",
+      "enabled": false,
+      "publish": false,
+      "interval_hours": 24
+    },
+    {
+      "id": "browser_big4",
+      "enabled": true,
+      "publish": true,
+      "interval_hours": 2
+    },
+    {
+      "id": "barclays_india",
+      "enabled": true,
+      "publish": true,
+      "interval_hours": 2
+    },
+    {
+      "id": "capgemini_india",
+      "enabled": true,
+      "publish": true,
+      "interval_hours": 2
+    },
+    {
+      "id": "crowe_india",
+      "enabled": true,
+      "publish": true,
+      "interval_hours": 2
+    }
+  ],
+  "lever_employers": [
+    {
+      "slug": "paytm",
+      "company": "Paytm",
+      "approved_for_publishing": true,
+      "official_careers_evidence": "https://paytm.com/careers/"
+    },
+    {
+      "slug": "saviynt",
+      "company": "Saviynt",
+      "approved_for_publishing": false
+    },
+    {
+      "slug": "brillio-2",
+      "company": "Brillio",
+      "approved_for_publishing": false
+    },
+    {
+      "slug": "acceldata",
+      "company": "Acceldata",
+      "approved_for_publishing": true,
+      "official_careers_evidence": "https://www.acceldata.io/careers"
+    },
+    {
+      "slug": "paytmpayments",
+      "company": "Paytm Payments Services",
+      "approved_for_publishing": false
+    },
+    {
+      "slug": "cred",
+      "company": "CRED",
+      "approved_for_publishing": false
+    },
+    {
+      "slug": "aleph",
+      "company": "Aleph",
+      "approved_for_publishing": false
+    },
+    {
+      "slug": "Sprinto",
+      "company": "Sprinto",
+      "approved_for_publishing": true,
+      "official_careers_evidence": "https://sprinto.com/contact-us/"
+    },
+    {
+      "slug": "stable-money1",
+      "company": "Stable Money",
+      "approved_for_publishing": false
+    },
+    {
+      "slug": "dnb",
+      "company": "Dun & Bradstreet",
+      "approved_for_publishing": false
+    },
+    {
+      "slug": "mactores",
+      "company": "Mactores",
+      "approved_for_publishing": false
+    },
+    {
+      "slug": "meesho",
+      "company": "Meesho",
+      "career_candidate": "https://www.meesho.io/jobs",
+      "approved_for_publishing": false
+    },
+    {
+      "slug": "nium",
+      "company": "Nium",
+      "career_candidate": "https://www.nium.com/careers",
+      "approved_for_publishing": false
+    }
+  ],
+  "greenhouse_employers": [
+    {
+      "slug": "razorpaysoftwareprivatelimited",
+      "company": "Razorpay"
+    },
+    {
+      "slug": "phonepe",
+      "company": "PhonePe"
+    },
+    {
+      "slug": "alphasenseindia",
+      "company": "AlphaSense India"
+    }
+  ],
+  "official_employers": [
+    {
+      "id": "deloitte_usi",
+      "index": "https://usijobs.deloitte.com/en_US/careersUSI/SearchJobs",
+      "official_careers_evidence": "https://www.deloitte.com/ui/en/careers/join-deloitte/recruiting-tips/recruitment-process.html",
+      "enabled": false,
+      "approved_for_publishing": false
+    },
+    {
+      "id": "deloitte",
+      "index": "https://southasiacareers.deloitte.com/go/Deloitte-India/718244/?q=&sortColumn=referencedate&sortDirection=desc",
+      "approved_for_publishing": true,
+      "extra_indexes": [
+        "https://southasiacareers.deloitte.com/go/Deloitte-India-CA-Jobs/735144/?q=&sortColumn=referencedate&sortDirection=desc"
+      ],
+      "recent_window": true,
+      "window_seconds": 260,
+      "window_index_seconds": 145,
+      "detail_limit": 95,
+      "targeted_recheck": true
+    },
+    {
+      "id": "ey",
+      "index": "https://careers.ey.com/ey/search/?createNewAlert=false&locationsearch=India&optionsFacetsDD_country=&q=&sortColumn=referencedate&sortDirection=desc",
+      "approved_for_publishing": true,
+      "rotation_locations": [
+        "India",
+        "Kochi",
+        "Bengaluru",
+        "Hyderabad",
+        "Thiruvananthapuram"
+      ],
+      "recent_window": true,
+      "window_seconds": 230,
+      "window_index_seconds": 45,
+      "detail_limit": 95,
+      "early_career_keywords": [
+        "summer intern",
+        "internship",
+        "article assistant",
+        "articleship",
+        "industrial trainee",
+        "industrial training",
+        "graduate trainee",
+        "campus"
+      ]
+    }
+  ],
+  "smartrecruiters_employers": [
+    {
+      "slug": "WNSGlobalServices144",
+      "company": "WNS Global Services",
+      "approved_for_publishing": true,
+      "official_careers_evidence": "https://www.wnscareers.com/global-location/india"
+    },
+    {
+      "slug": "SyngentaGroup",
+      "company": "Syngenta Group",
+      "approved_for_publishing": false,
+      "career_candidate": "https://careers.smartrecruiters.com/SyngentaGroup"
+    },
+    {
+      "slug": "Visa",
+      "company": "Visa",
+      "approved_for_publishing": false,
+      "career_candidate": "https://careers.smartrecruiters.com/Visa"
+    },
+    {
+      "slug": "Eurofins",
+      "company": "Eurofins",
+      "approved_for_publishing": false,
+      "career_candidate": "https://careers.smartrecruiters.com/Eurofins"
+    },
+    {
+      "slug": "Bosch-HomeComfort",
+      "company": "Bosch Home Comfort",
+      "approved_for_publishing": false,
+      "career_candidate": "https://careers.smartrecruiters.com/Bosch-HomeComfort"
+    },
+    {
+      "slug": "PHONEPELIMITED",
+      "company": "PhonePe",
+      "approved_for_publishing": false,
+      "career_candidate": "https://careers.smartrecruiters.com/PHONEPELIMITED"
+    }
+  ],
+  "external_employers": [
+    {
+      "id": "pwc_india",
+      "company": "PwC",
+      "approved_for_publishing": false,
+      "official_careers_evidence": "https://www.pwc.in/careers/job-search.html",
+      "portal": "https://pwc.wd3.myworkdayjobs.com/Global_Experienced_Careers",
+      "collection_status": "rate_limited_429",
+      "enabled": false
+    },
+    {
+      "id": "kpmg_kgs",
+      "company": "KPMG",
+      "approved_for_publishing": false,
+      "official_careers_evidence": "https://kpmg.com/in/en/careers.html",
+      "portal": "https://ejgk.fa.em2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3",
+      "collection_status": "public_page_validation_required",
+      "enabled": false
+    },
+    {
+      "id": "kpmg_kdn",
+      "company": "KPMG",
+      "approved_for_publishing": false,
+      "official_careers_evidence": "https://kpmg.com/in/en/careers.html",
+      "portal": "https://ejgk.fa.em2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3001",
+      "collection_status": "public_page_validation_required",
+      "enabled": false
+    }
+  ],
+  "additional_big4_portals": [
+    {
+      "company": "KPMG",
+      "portal": "https://kpmgindia.talentrecruit.com/career-page",
+      "status": "adapter_pending"
+    },
+    {
+      "company": "PwC",
+      "portal": "https://jobs-ta.pwc.com/global/en/ac-india-job-search",
+      "status": "adapter_pending"
+    }
+  ],
+  "public_big4_employers": [
+    {
+      "id": "pwc_india_public",
+      "portal": "https://www.pwc.in/careers/experienced-jobs.html",
+      "enabled": false,
+      "approved_for_publishing": false,
+      "status": "paired_workday_validation_pending",
+      "recovery_probe": true,
+      "official_careers_evidence": "https://www.pwc.in/careers/job-search.html",
+      "crosscheck_workday": true,
+      "recovery_not_before": "2026-12-20T15:30:00+00:00"
+    },
+    {
+      "id": "pwc_ac",
+      "portal": "https://jobs-ta.pwc.com/global/en/ac-india-job-search",
+      "enabled": true,
+      "approved_for_publishing": true,
+      "status": "validated_partial_browser",
+      "official_careers_evidence": "https://jobs-ta.pwc.com/global/en/ACs-in-India-Career-Site"
+    },
+    {
+      "id": "pwc_sdc",
+      "portal": "https://www.pwc.in/careers/sdc-kolkata-jobs.html",
+      "enabled": false,
+      "approved_for_publishing": false,
+      "status": "live_validation_pending"
+    },
+    {
+      "id": "kpmg_india",
+      "portal": "https://kpmgindia.talentrecruit.com/career-page",
+      "enabled": false,
+      "approved_for_publishing": false,
+      "status": "access_restricted",
+      "recovery_probe": true,
+      "official_careers_evidence": "https://kpmg.com/in/en/careers/experienced-professionals.html",
+      "recovery_not_before": "2026-12-20T15:30:00+00:00"
+    },
+    {
+      "id": "kpmg_kgs_public",
+      "portal": "https://ejgk.fa.em2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3",
+      "enabled": false,
+      "approved_for_publishing": false,
+      "status": "rendered_index_missing_jobs",
+      "recovery_probe": true,
+      "official_careers_evidence": "https://kpmg.com/in/en/careers/experienced-professionals.html",
+      "recovery_not_before": "2026-12-20T15:30:00+00:00"
+    },
+    {
+      "id": "kpmg_kdn_public",
+      "portal": "https://ejgk.fa.em2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3001",
+      "enabled": false,
+      "approved_for_publishing": false,
+      "status": "live_validation_pending"
+    },
+    {
+      "id": "deloitte_usi",
+      "portal": "https://usijobs.deloitte.com/careersusi",
+      "enabled": false,
+      "approved_for_publishing": false,
+      "status": "paused_by_request"
+    },
+    {
+      "id": "pwc_workday_public",
+      "portal": "https://pwc.wd3.myworkdayjobs.com/Global_Experienced_Careers",
+      "enabled": false,
+      "approved_for_publishing": false,
+      "status": "paired_recovery_only",
+      "recovery_probe": false,
+      "recovery_not_before": "2026-12-20T15:30:00+00:00",
+      "official_careers_evidence": "https://www.pwc.in/careers/experienced-jobs.html",
+      "paired_with": "pwc_india_public"
+    },
+    {
+      "id": "pwc_campus",
+      "portal": "https://www.pwc.in/careers/campus-careers.html",
+      "enabled": false,
+      "approved_for_publishing": false,
+      "status": "campus_information_and_placement_offices_only",
+      "official_careers_evidence": "https://www.pwc.in/careers/job-search.html"
+    },
+    {
+      "id": "ey_early_yello",
+      "portal": "https://eyglobal.yello.co/job_boards/c1riT--B2O-KySgYWsZO1Q?locale=en",
+      "enabled": false,
+      "approved_for_publishing": false,
+      "status": "global_board_date_and_india_unverified",
+      "recovery_probe": true,
+      "recovery_not_before": "2026-12-20T15:30:00+00:00",
+      "official_careers_evidence": "https://www.ey.com/en_in/careers/student-entry-level-programs"
+    }
+  ],
+  "board_discovery_policy": "pause_until_permitted",
+  "barclays_india": {
+    "company": "Barclays",
+    "enabled": true,
+    "approved_for_publishing": true,
+    "official_careers_evidence": "https://search.jobs.barclays/employment/india-finance-jobs/13015/44687/1269750/2/1",
+    "coverage": "bounded_india_finance_category_not_full_employer"
+  },
+  "capgemini_india": {
+    "company": "Capgemini",
+    "enabled": true,
+    "approved_for_publishing": true,
+    "official_careers_evidence": "https://www.capgemini.com/in-en/careers/join-capgemini/job-search/",
+    "coverage": "rotating_qualifying_sitemap_candidates_not_full_employer"
+  },
+  "crowe_india": {
+    "company": "Crowe Capability Center India",
+    "enabled": true,
+    "approved_for_publishing": true,
+    "official_careers_evidence": "https://careers.crowe.com/search-results",
+    "coverage": "bounded_india_index_and_sitemap_not_full_employer"
+  }
+}

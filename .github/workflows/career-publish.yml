@@ -1,0 +1,88 @@
+name: Career agent publishing
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Private preview or publish to career channel'
+        type: choice
+        options: [preview, publish]
+        default: preview
+        required: true
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: career-agent-publishing
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.mode == 'preview') ||
+       (vars.CAREER_AUTO_PUBLISH == 'true' &&
+        ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') ||
+         (github.event_name == 'schedule' && vars.CAREER_EXTERNAL_SCHEDULER != 'true'))))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      MODE: ${{ github.event_name == 'schedule' && 'publish' || inputs.mode || 'preview' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Validate code
+        run: python3 -m unittest discover -s tests -q
+      - name: Load protected state
+        env:
+          CAREER_STATE_REPOSITORY: ${{ secrets.CAREER_STATE_REPOSITORY }}
+          CAREER_STATE_REPOSITORY_ID: ${{ secrets.CAREER_STATE_REPOSITORY_ID }}
+          CAREER_STATE_TOKEN: ${{ secrets.CAREER_STATE_TOKEN }}
+        run: python3 -m scripts.state_store
+      - name: Record job-board access status
+        run: |
+          if ! python3 -m scripts.board_discovery > /tmp/career-board.log 2>&1; then
+            echo "Job-board discovery failed; verified employer collection will continue."
+          fi
+      - name: Collect approved browser sources
+        run: |
+          if python3 -c 'import json; from scripts.browser_collection import approved; raise SystemExit(not bool(approved(json.load(open("config/sources.json")))))'; then
+            python3 -m venv .browser-venv
+            .browser-venv/bin/pip install playwright==1.56.0
+            .browser-venv/bin/python -m playwright install chromium
+            timeout 300s .browser-venv/bin/python -m scripts.browser_collection > /tmp/career-browser.log 2>&1
+          else
+            python3 -m scripts.browser_collection > /tmp/career-browser.log 2>&1
+          fi
+        continue-on-error: true
+      - name: Discover and deliver
+        env:
+          CAREER_STATE_REPOSITORY: ${{ secrets.CAREER_STATE_REPOSITORY }}
+          CAREER_STATE_REPOSITORY_ID: ${{ secrets.CAREER_STATE_REPOSITORY_ID }}
+          CAREER_STATE_TOKEN: ${{ secrets.CAREER_STATE_TOKEN }}
+          CAREER_CHANNEL_URL: ${{ secrets.CAREER_CHANNEL_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+        run: |
+          if python3 -m scripts.publish_jobs > /tmp/career-publish.log 2>&1; then
+            echo "Career workflow completed. Detailed reporting is private."
+          else
+            echo "Career workflow failed safely. Detailed reporting is private."
+            exit 1
+          fi
+      - name: Send private system health report
+        if: always() && (github.event_name == 'schedule' || inputs.mode == 'publish')
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+        run: |
+          if ! python3 -m scripts.system_health > /tmp/career-health.log 2>&1; then
+            echo "Private health reporting failed."
+            exit 1
+          fi
+      - name: Remove private runtime files
+        if: always()
+        run: |
+          rm -f data/publishing-state.json data/.publishing-state-sha data/*.tmp data/.*.tmp run-health.json run-health.tmp /tmp/career-*.log

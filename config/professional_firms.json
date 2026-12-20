@@ -1,0 +1,649 @@
+[
+  {
+    "id": "deloitte",
+    "name": "Deloitte",
+    "urls": [
+      "https://southasiacareers.deloitte.com/go/Deloitte-India/718244/?q=&sortColumn=referencedate&sortDirection=desc",
+      "https://www.deloitte.com/ui/en/careers/careers.html"
+    ],
+    "adapter": "sap_table",
+    "aliases": [
+      "deloitte",
+      "deloitte india",
+      "deloitte usi",
+      "deloitte us india offices",
+      "deloitte haskins & sells llp",
+      "deloitte haskins and sells",
+      "deloitte haskins & sells"
+    ],
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "pwc",
+    "name": "PwC",
+    "urls": [
+      "https://www.pwc.in/careers/job-search.html",
+      "https://www.pwc.in/careers/experienced-jobs.html"
+    ],
+    "adapter": "research",
+    "aliases": [
+      "pwc",
+      "pwc india",
+      "pwc acceleration centers",
+      "pricewaterhousecoopers",
+      "price waterhouse & co. chartered accountants llp",
+      "price waterhouse and co chartered accountants llp",
+      "pwc sdc",
+      "pwc india sdc",
+      "price waterhouse"
+    ],
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "ey",
+    "name": "EY",
+    "urls": [
+      "https://careers.ey.com/ey/search/?createNewAlert=false&locationsearch=India&optionsFacetsDD_country=&q=",
+      "https://www.ey.com/en_in/careers/job-search"
+    ],
+    "adapter": "sap_table",
+    "aliases": [
+      "ey",
+      "ey india",
+      "ey gds",
+      "ernst & young",
+      "ey-parthenon",
+      "s.r. batliboi & co. llp",
+      "sr batliboi & co llp",
+      "s r batliboi & co llp",
+      "s r batliboi and co",
+      "s r batliboi & associates llp"
+    ],
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "kpmg",
+    "name": "KPMG",
+    "urls": [
+      "https://kpmg.com/in/en/careers.html",
+      "https://ejgk.fa.em2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3/jobs"
+    ],
+    "adapter": "research",
+    "aliases": [
+      "kpmg",
+      "kpmg india",
+      "kpmg global services",
+      "kpmg kgs",
+      "b s r & co. llp",
+      "bsr & co llp",
+      "b s r and co llp",
+      "kgs"
+    ],
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "bdo",
+    "name": "BDO",
+    "urls": [
+      "https://www.bdo.in/en-gb/careers/new-job-openings"
+    ],
+    "adapter": "research",
+    "aliases": [
+      "bdo",
+      "bdo india",
+      "bdo india llp"
+    ],
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "rsm",
+    "name": "RSM",
+    "urls": [
+      "https://www.rsm.global/india/india/careers",
+      "https://jobs.rsmus.com/india/"
+    ],
+    "adapter": "research",
+    "aliases": [
+      "rsm",
+      "rsm india",
+      "rsm us integrated services india private limited"
+    ],
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "grant_thornton",
+    "name": "Grant Thornton",
+    "urls": [
+      "https://www.grantthornton.in/en/careers/discover-the-possibilities/"
+    ],
+    "adapter": "research",
+    "aliases": [
+      "grant thornton",
+      "grant thornton bharat",
+      "grant thornton bharat llp"
+    ],
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "baker_tilly",
+    "name": "Baker Tilly",
+    "urls": [
+      "https://www.bakertilly.in/careers",
+      "https://www.bakertilly.com/in/careers"
+    ],
+    "adapter": "research",
+    "aliases": [
+      "baker tilly",
+      "baker tilly asa",
+      "baker tilly one india"
+    ],
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "crowe",
+    "name": "Crowe",
+    "urls": [
+      "https://careers.crowe.com/search-results"
+    ],
+    "adapter": "research",
+    "aliases": [
+      "crowe",
+      "crowe india",
+      "crowe capability center india",
+      "c3 india delivery centre llp"
+    ],
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "forvis_mazars",
+    "name": "Forvis Mazars",
+    "urls": [
+      "https://careers-asia.forvismazars.com/jobs/?location=pune-delivery-platform-india",
+      "https://careers-asia.forvismazars.com/india/"
+    ],
+    "adapter": "research",
+    "aliases": [
+      "forvis mazars",
+      "forvis mazars india",
+      "mazars",
+      "mazars india",
+      "mazars india llp"
+    ],
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "nangia_andersen",
+    "name": "Nangia Andersen",
+    "aliases": [
+      "nangia andersen llp",
+      "nangia nxt"
+    ],
+    "urls": [
+      "https://nangianxt.com/career/"
+    ],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "nexdigm",
+    "name": "Nexdigm",
+    "aliases": [
+      "nexdigm private limited",
+      "nexdigm pvt ltd",
+      "skp group"
+    ],
+    "urls": [
+      "https://www.nexdigm.com/careers/current-openings/"
+    ],
+    "adapter": "nexdigm_index",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "ss_kothari",
+    "name": "S.S. Kothari Mehta & Co.",
+    "aliases": [
+      "s s kothari mehta & co llp",
+      "sskm",
+      "s s kothari mehta and co"
+    ],
+    "urls": [
+      "https://sskmin.com/careers/"
+    ],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "lodha_co",
+    "name": "Lodha & Co.",
+    "aliases": [
+      "lodha & co llp",
+      "lodha and co"
+    ],
+    "urls": [],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services",
+    "official_home": "https://www.lodhaco.com/"
+  },
+  {
+    "id": "singhi_co",
+    "name": "Singhi & Co.",
+    "aliases": [
+      "singhi and co",
+      "singhi & co llp"
+    ],
+    "urls": [],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services",
+    "official_home": "https://www.singhico.com/"
+  },
+  {
+    "id": "sharp_tannan",
+    "name": "Sharp & Tannan",
+    "aliases": [
+      "sharp and tannan",
+      "sharp & tannan group",
+      "sharp & tannan associates"
+    ],
+    "urls": [
+      "https://sharpandtannan.zohorecruit.com/jobs/Careers"
+    ],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "tr_chadha",
+    "name": "T R Chadha & Co. LLP",
+    "aliases": [
+      "tr chadha & co",
+      "t r chadha and co",
+      "t r chadha & co"
+    ],
+    "urls": [
+      "https://trchadha.com/jobs/"
+    ],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "chaturvedi_shah",
+    "name": "Chaturvedi & Shah LLP",
+    "aliases": [
+      "chaturvedi and shah",
+      "chaturvedi & shah"
+    ],
+    "urls": [
+      "https://www.cas.ind.in/careers/"
+    ],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "haribhakti",
+    "name": "Haribhakti & Co. LLP",
+    "aliases": [
+      "haribhakti and co",
+      "haribhakti & co"
+    ],
+    "urls": [
+      "https://haribhakti.co.in/people/"
+    ],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "na_shah",
+    "name": "N. A. Shah Associates LLP",
+    "aliases": [
+      "na shah associates",
+      "n a shah associates"
+    ],
+    "urls": [
+      "https://www.nashah.com/work-with-us/"
+    ],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "manohar_chowdhry",
+    "name": "Manohar Chowdhry & Associates",
+    "aliases": [
+      "manohar chowdhry and associates",
+      "manohar chowdhry & associates llp"
+    ],
+    "urls": [],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services",
+    "official_home": "https://mca.co.in/"
+  },
+  {
+    "id": "komandoor",
+    "name": "Komandoor & Co. LLP",
+    "aliases": [
+      "komandoor & co",
+      "komandoor and co"
+    ],
+    "urls": [],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services",
+    "official_home": "https://komandoor.com/"
+  },
+  {
+    "id": "sahaj",
+    "name": "SAHAJ & Associates",
+    "aliases": [
+      "sahaj and associates",
+      "sahaj & associates llp"
+    ],
+    "urls": [],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "sps_park",
+    "name": "SPS P A R K & Associates",
+    "aliases": [
+      "sps park & associates",
+      "sps park and associates"
+    ],
+    "urls": [],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "m_anandam",
+    "name": "M. Anandam & Co.",
+    "aliases": [
+      "m anandam and co",
+      "m anandam & co llp"
+    ],
+    "urls": [],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "m_bhaskara_rao",
+    "name": "M. Bhaskara Rao & Co.",
+    "aliases": [
+      "m bhaskara rao and co",
+      "m bhaskara rao & co llp"
+    ],
+    "urls": [],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "mgr",
+    "name": "MGR & Co.",
+    "aliases": [
+      "mgr and co",
+      "mgr & co llp"
+    ],
+    "urls": [],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "jain_ambavat",
+    "name": "Jain Ambavat & Associates",
+    "aliases": [
+      "jain ambavat and associates",
+      "jain ambavat & associates llp"
+    ],
+    "urls": [],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "dhawan",
+    "name": "Dhawan & Co.",
+    "aliases": [
+      "dhawan and co",
+      "dhawan & co llp"
+    ],
+    "urls": [],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "asa",
+    "name": "ASA & Associates",
+    "aliases": [
+      "asa & associates llp",
+      "asa and associates",
+      "asa and associates llp",
+      "asa llp"
+    ],
+    "urls": [
+      "https://www.asallp.in/careers/"
+    ],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "dewan_chopra",
+    "name": "Dewan P. N. Chopra & Co.",
+    "aliases": [
+      "dewan p n chopra and co",
+      "dewan p n chopra & co",
+      "dpnc"
+    ],
+    "urls": [
+      "https://www.dpncindia.com/careers/current-opportunities"
+    ],
+    "adapter": "research",
+    "publish": false,
+    "category": "professional_services"
+  },
+  {
+    "id": "goldman_sachs",
+    "name": "Goldman Sachs",
+    "aliases": [
+      "goldman sachs india",
+      "goldman sachs services private limited",
+      "goldman sachs services pvt ltd"
+    ],
+    "urls": [
+      "https://www.goldmansachs.com/worldwide/india/careers/"
+    ],
+    "adapter": "research",
+    "publish": false,
+    "category": "corporate"
+  },
+  {
+    "id": "ubs",
+    "name": "UBS",
+    "aliases": [
+      "ubs india",
+      "ubs business solutions india",
+      "ubs business solutions india private limited"
+    ],
+    "urls": [
+      "https://www.ubs.com/global/en/careers/about-us/locations/india.html"
+    ],
+    "adapter": "research",
+    "publish": false,
+    "category": "corporate"
+  },
+  {
+    "id": "itc",
+    "name": "ITC Limited",
+    "aliases": [
+      "itc ltd",
+      "itc"
+    ],
+    "urls": [
+      "https://itcportal.com/careers.html",
+      "https://recruitment.itcportal.com/jobs/Careers"
+    ],
+    "adapter": "research",
+    "publish": false,
+    "category": "corporate"
+  },
+  {
+    "id": "iocl",
+    "name": "Indian Oil Corporation",
+    "aliases": [
+      "iocl",
+      "indianoil",
+      "indian oil corporation limited",
+      "indian oil corporation ltd"
+    ],
+    "urls": [
+      "https://iocl.com/latest-job-opening"
+    ],
+    "adapter": "research",
+    "publish": false,
+    "category": "psu"
+  },
+  {
+    "id": "bpcl",
+    "name": "Bharat Petroleum Corporation",
+    "aliases": [
+      "bpcl",
+      "bharat petroleum",
+      "bharat petroleum corporation limited",
+      "bharat petroleum corporation ltd"
+    ],
+    "urls": [
+      "https://www.bharatpetroleum.in/Careers/Current-Openings.aspx"
+    ],
+    "adapter": "research",
+    "publish": false,
+    "category": "psu"
+  },
+  {
+    "id": "google",
+    "name": "Google",
+    "aliases": [
+      "google india",
+      "google india private limited",
+      "google llc"
+    ],
+    "urls": [
+      "https://www.google.com/about/careers/applications/"
+    ],
+    "adapter": "research",
+    "publish": false,
+    "category": "corporate"
+  },
+  {
+    "id": "crisil",
+    "name": "CRISIL",
+    "urls": [
+      "https://career.crisil.com/crisil/",
+      "https://www.crisil.com/en/home/careers.html"
+    ],
+    "category": "corporate",
+    "aliases": [],
+    "adapter": "research",
+    "publish": false
+  },
+  {
+    "id": "icra",
+    "name": "ICRA",
+    "urls": [
+      "https://www.icra.in/Home/Careers"
+    ],
+    "category": "corporate",
+    "aliases": [],
+    "adapter": "research",
+    "publish": false
+  },
+  {
+    "id": "federal_bank",
+    "name": "Federal Bank",
+    "urls": [
+      "https://federal.bank.in/careers",
+      "https://federalbankcareers.zappyhire.com/"
+    ],
+    "category": "corporate",
+    "aliases": [],
+    "adapter": "research",
+    "publish": false
+  },
+  {
+    "id": "cochin_shipyard",
+    "name": "Cochin Shipyard",
+    "urls": [
+      "https://cochinshipyard.in/Careers"
+    ],
+    "category": "psu",
+    "aliases": [],
+    "adapter": "research",
+    "publish": false
+  },
+  {
+    "id": "ongc",
+    "name": "ONGC",
+    "urls": [
+      "https://www.ongcindia.com/web/eng/career/recruitment-notice"
+    ],
+    "category": "psu",
+    "aliases": [],
+    "adapter": "research",
+    "publish": false
+  },
+  {
+    "id": "hpcl",
+    "name": "Hindustan Petroleum",
+    "urls": [
+      "https://www.hindustanpetroleum.com/job-openings"
+    ],
+    "category": "psu",
+    "aliases": [],
+    "adapter": "research",
+    "publish": false
+  },
+  {
+    "id": "ntpc",
+    "name": "NTPC",
+    "urls": [
+      "https://ntpc.co.in/jobs-ntpc"
+    ],
+    "category": "psu",
+    "aliases": [],
+    "adapter": "research",
+    "publish": false
+  },
+  {
+    "id": "powergrid",
+    "name": "Power Grid Corporation",
+    "urls": [
+      "https://www.powergrid.in/en/job-opportunities"
+    ],
+    "category": "psu",
+    "aliases": [],
+    "adapter": "research",
+    "publish": false
+  }
+]
