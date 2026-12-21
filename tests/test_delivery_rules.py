@@ -54,4 +54,4 @@ class DeliveryRulesTests(unittest.TestCase):
         self.assertFalse(private_match_reason(j,load_registry()))
         j=normalise({**row,"jobDescription":"Qualifications: Chartered Accountant required"},NOW)
         self.assertTrue(private_match_reason(j,load_registry()))
-        self.assertIn("Date posted: 2026-12-14",format_job(j))
+        self.assertIn("Posted: 14 Dec 2026",format_job(j))

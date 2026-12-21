@@ -105,7 +105,7 @@ def _line(value):
 
 def _known(value):
     value = _line(value)
-    return value if value.casefold() not in {"", "not stated", "not disclosed", "unknown", "see listing", "n/a", "unspecified"} else ""
+    return value if value.casefold() not in {"", "not stated", "not disclosed", "unknown", "see listing", "see employer listing", "see original listing", "n/a", "unspecified"} else ""
 
 
 def posting_display(j):
@@ -116,35 +116,66 @@ def posting_display(j):
     return j.get("date","")
 
 
+def display_location(j):
+    geo = _line(j.get("geo"))
+    geo = re.sub(r"(?i)(?:,\s*|^)IN$", lambda m: ", India" if m[0].startswith(",") else "India", geo)
+    return ("Remote — " if j.get("remote") is True else "") + geo
+
+
+def display_title(j):
+    # Only remove an exact standalone city already shown on the location line.
+    # Never remove job level, specialization, department or a multi-city title.
+    title = _line(j.get("title"))
+    city = _line(j.get("geo")).split(",", 1)[0].strip()
+    parts = [p.strip() for p in title.split("|")]
+    if city and len(parts)>2:
+        kept = [p for p in parts if p.casefold()!=city.casefold()]
+        if len(kept)>=2 and len(kept)==len(parts)-1:
+            return " | ".join(kept)
+    return title
+
+
+def readable_posting_date(j):
+    value = posting_display(j)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}",str(value)):
+        try:
+            return dt.date.fromisoformat(value).strftime("%d %b %Y").lstrip("0")
+        except ValueError:
+            pass
+    return _line(value)
+
+
 def format_job(j):
-    # Keep source attribution and posting date, and never invent missing eligibility.
+    # Keep the exact original URL in internal batching data. The Telegram
+    # transport renders it as a short text_link with the same destination.
     lines = [
-        "💼 " + _line(j["title"]),
-        _line(j["company"]) + " · " + ("Remote — " if j.get("remote") is True else "") + _line(j["geo"]),
+        "💼 " + display_title(j),
+        _line(j["company"]) + " · " + display_location(j),
     ]
-    if kind := _known(j.get("kind")):
-        lines.append("Type: " + kind)
-    if experience := _known(j.get("level")):
-        lines.append("Experience / level: " + experience)
     qualifications = ", ".join(_line(q) for q in j.get("qualifications", []) if _known(q))
     if qualifications:
-        lines.append("Qualifications mentioned: " + qualifications)
-    if j.get("date"):
-        lines.append("Date posted: " + _line(posting_display(j)))
+        lines.append("Qualifications: " + qualifications)
+    details = []
+    if experience := _known(j.get("level")):
+        details.append("Experience: " + experience)
+    if kind := _known(j.get("kind")):
+        details.append(kind)
+    if details:
+        lines.append(" · ".join(details))
     salary = _known(j.get("salary_display"))
     if not salary and j.get("salary"):
         salary = "₹" + _line(j["salary"]) + " lakh/year"
     if salary:
         lines.append("Salary: " + salary)
+    if j.get("date"):
+        lines.append("Posted: " + readable_posting_date(j))
     lines.extend(["Apply / full eligibility: " + _line(j["link"]),
                   "Source: " + _line(j.get("source") or "Jobicy")])
     if j.get("discovered_on"):
         boards = {"linkedin":"LinkedIn","indeed":"Indeed","naukri":"Naukri"}
         labels = [boards[x] for x in j["discovered_on"] if x in boards]
         if labels:
-            lines.append("Also discovered on: " + ", ".join(labels))
-    if tags := job_tags(j):
-        lines.append(tags)
+            lines.append("Also on: " + ", ".join(labels))
     return "\n".join(lines)
 
 
@@ -152,7 +183,7 @@ def public_footer():
     url = os.environ.get("CAREER_CHANNEL_URL", "").strip().rstrip("/")
     if not re.fullmatch(r"https://t\.me/[A-Za-z][A-Za-z0-9_]{4,31}", url):
         raise RuntimeError("Public channel link not configured")
-    return "More verified commerce vacancies: " + url
+    return "More jobs: " + url
 
 
 def telegram_entities(message):
@@ -169,22 +200,53 @@ def telegram_entities(message):
             entity["url"] = url
         entities.append(entity)
 
-    # Plain URLs survive forwarding and copying. Bold each role title without HTML.
+    # Bold each role title without HTML; retain explicit short channel URLs.
     for match in re.finditer(r"(?m)^💼 ([^\r\n]+)$", message):
         add(match, "bold")
-    for match in re.finditer(r"(?m)^(?:Apply / full eligibility: |Source website: |More verified commerce vacancies: )(https://[^\s]+)$", message):
+    for match in re.finditer(r"(?m)^(?:Apply / full eligibility: |Source website: |More verified commerce vacancies: |More jobs: )(https://[^\s]+)$", message):
         add(match, "url")
     return sorted(entities, key=lambda e: e["offset"])
+
+def telegram_payload(message):
+    """Convert only the publisher's exact application line into a native link.
+
+    No HTML interpretation, URL shortener or redirect. Telegram's text_link
+    offsets use the rendered text's UTF-16 units, including non-BMP characters.
+    Admin alerts, ordinary source URLs and the visible channel URL are unchanged.
+    """
+    pattern = re.compile(r"(?m)^Apply / full eligibility: (https://[^\s]+)$")
+    label = "View vacancy & apply"
+    pieces, links = [], []
+    cursor = 0
+    for match in pattern.finditer(message):
+        url = match[1]
+        try:
+            parsed = urlsplit(url)
+            if parsed.scheme!="https" or not parsed.hostname or parsed.username or parsed.password or parsed.port not in (None,443):
+                continue
+        except ValueError:
+            continue
+        pieces.append(message[cursor:match.start()])
+        offset = len("".join(pieces).encode("utf-16-le"))//2
+        pieces.append(label)
+        links.append({"type":"text_link","offset":offset,
+                      "length":len(label.encode("utf-16-le"))//2,"url":url})
+        cursor = match.end()
+    pieces.append(message[cursor:])
+    display = "".join(pieces)
+    return display, sorted(telegram_entities(display)+links,key=lambda e:e["offset"])
+
 
 def telegram(chat, message):
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     if not token or not chat:
         raise RuntimeError("Missing Telegram configuration")
     try:
+        display, entities = telegram_payload(message)
         req = Request("https://api.telegram.org/bot"+token+"/sendMessage",
-                      data=urlencode({"chat_id":chat,"text":message,
+                      data=urlencode({"chat_id":chat,"text":display,
                                       "disable_web_page_preview":"true",
-                                      "entities":json.dumps(telegram_entities(message))}).encode(), method="POST")
+                                      "entities":json.dumps(entities)}).encode(), method="POST")
         with urlopen(req, timeout=20) as resp:
             result = json.load(resp)
         if not result.get("ok"):
@@ -476,7 +538,7 @@ def main():
     # Oldest eligible jobs first to reduce expiry losses; bounded batches save
     # API calls and workflow minutes. Any unsent jobs stay in the durable queue.
     oldest = sorted(fresh, key=lambda j:j["date"])
-    batches = public_batches(oldest, format_job, limit=MAX_POSTS, footer=public_footer())
+    batches = public_batches(oldest, format_job, limit=MAX_POSTS, footer=public_footer(), max_jobs=5)
     published = 0
     for message, included in batches:
         for j in included:

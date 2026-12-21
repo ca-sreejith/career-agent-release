@@ -92,10 +92,10 @@ def refresh_queue(state, jobs, now):
             del queue[key]
     return list(queue.values())
 
-def public_batches(jobs, formatter, limit=5, max_units=3600, footer=""):
+def public_batches(jobs, formatter, limit=5, max_units=3600, footer="", max_jobs=None):
     """Pack oldest eligible vacancies, counting the optional one-per-message footer."""
     batches, current, parts = [], [], []
-    separator = "\n\n────────────\n\n"
+    separator = "\n\n"
     def render(items):
         return separator.join(items) + ("\n\n" + footer if footer else "")
     def units(text):
@@ -104,7 +104,7 @@ def public_batches(jobs, formatter, limit=5, max_units=3600, footer=""):
         part = formatter(job)
         if units(render([part])) > max_units:
             continue
-        if parts and units(render(parts + [part])) > max_units:
+        if parts and (units(render(parts + [part])) > max_units or (max_jobs is not None and len(current)>=max_jobs)):
             batches.append((render(parts), current))
             if len(batches) >= limit:
                 return batches

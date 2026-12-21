@@ -16,7 +16,7 @@ class SourceTests(unittest.TestCase):
     def test_lever(self):
         j = normalise(fixture(),BOARD,NOW)
         self.assertEqual(j["qualifications"],["B.Com","MBA"])
-        self.assertIn("Date posted:",format_job(j))
+        self.assertIn("Posted:",format_job(j))
         self.assertIsNone(normalise(fixture(createdAt=None),BOARD,NOW))
         self.assertIsNone(normalise(fixture(createdAt=int((NOW-dt.timedelta(days=8)).timestamp()*1000)),BOARD,NOW))
     def test_foreign(self):

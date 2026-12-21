@@ -1,6 +1,6 @@
 import datetime as dt
 import unittest
-from scripts.publish_jobs import normalise, format_job, telegram_entities, public_footer
+from scripts.publish_jobs import normalise, format_job, telegram_entities, telegram_payload, public_footer, telegram
 from scripts.delivery_rules import public_batches
 from unittest.mock import patch
 
@@ -49,7 +49,7 @@ class JobicyTests(unittest.TestCase):
             return encoded[start:start + entity["length"] * 2].decode("utf-16-le")
         links = [selected(e) for e in entities if e["type"] == "url"]
         self.assertEqual(links, [job["link"], job["link"], "https://t.me/examplecareers"])
-        self.assertEqual(message.count("More verified commerce vacancies:"), 1)
+        self.assertEqual(message.count("More jobs:"), 1)
         self.assertEqual(len(jobs), 2)
         self.assertEqual([selected(e) for e in entities if e["type"] == "bold"], [job["title"], job["title"]])
 
@@ -60,6 +60,64 @@ class JobicyTests(unittest.TestCase):
         start = entity["offset"] * 2
         self.assertEqual(message.encode("utf-16-le")[start:start+entity["length"]*2].decode("utf-16-le"),
                          normalise(fixture(), NOW)["link"])
+
+    @patch.dict("os.environ", {"CAREER_CHANNEL_URL": "https://t.me/examplecareers"})
+    def test_mobile_render_keeps_original_destinations_and_short_text(self):
+        job=normalise(fixture(),NOW)
+        job.update(title="Senior Consultant | Microsoft Power Platforms | Ahmedabad | Emerging ERP Solutions",
+                   company="Deloitte",geo="Ahmedabad, IN",remote=False,level="See employer listing",
+                   qualifications=["Any graduate"],kind="See listing",
+                   source="Official employer careers",
+                   link="https://southasiacareers.deloitte.com/job/Ahmedabad-Senior-Consultant-Microsoft-Power-Platforms-Ahmedabad-Emerging-ERP-Solutions/62521744/")
+        second=dict(job,title="Consultant – Treasury 💼",link=job["link"].replace("62521744","62522044"))
+        raw,included=public_batches([job,second],format_job,footer=public_footer(),max_jobs=5)[0]
+        message,entities=telegram_payload(raw)
+        self.assertEqual(len(included),2)
+        self.assertNotIn("southasiacareers.deloitte.com",message)
+        self.assertNotIn("See employer listing",message)
+        self.assertNotIn("#CommerceJobs",message)
+        self.assertNotIn("────────",message)
+        self.assertNotIn("| Ahmedabad |",message)
+        self.assertIn("Deloitte · Ahmedabad, India",message)
+        self.assertIn("Qualifications: Any graduate",message)
+        self.assertIn("Posted: 14 Dec 2026",message)
+        self.assertIn("Source: Official employer careers",message)
+        self.assertEqual(message.count("More jobs: https://t.me/examplecareers"),1)
+        data=message.encode("utf-16-le")
+        def selected(e):
+            start=e["offset"]*2
+            return data[start:start+e["length"]*2].decode("utf-16-le")
+        self.assertEqual([(selected(e),e["url"]) for e in entities if e["type"]=="text_link"],
+                         [("View vacancy & apply",job["link"]),("View vacancy & apply",second["link"])])
+        self.assertEqual([selected(e) for e in entities if e["type"]=="bold"],
+                         ["Senior Consultant | Microsoft Power Platforms | Emerging ERP Solutions",second["title"]])
+        self.assertEqual([selected(e) for e in entities if e["type"]=="url"],["https://t.me/examplecareers"])
+        self.assertLess(len(message),len(raw))
+
+    @patch.dict("os.environ", {"TELEGRAM_BOT_TOKEN": "test-token"})
+    @patch("scripts.publish_jobs.urlopen")
+    def test_send_uses_rendered_text_and_native_link(self, urlopen):
+        import io, json
+        from urllib.parse import parse_qs
+        job=normalise(fixture(),NOW)
+        urlopen.return_value.__enter__.return_value=io.BytesIO(b'{"ok":true}')
+        telegram("test-chat",format_job(job))
+        request=urlopen.call_args.args[0]
+        payload=parse_qs(request.data.decode())
+        self.assertNotIn(job["link"],payload["text"][0])
+        self.assertIn("View vacancy & apply",payload["text"][0])
+        self.assertEqual([e["url"] for e in json.loads(payload["entities"][0]) if e["type"]=="text_link"],[job["link"]])
+        self.assertEqual(payload["disable_web_page_preview"],["true"])
+
+    def test_ordinary_admin_message_unchanged(self):
+        self.assertEqual(telegram_payload("Career Agent: run failed."),("Career Agent: run failed.",[]))
+
+    def test_mobile_group_cap(self):
+        job=normalise(fixture(),NOW)
+        batches=public_batches([dict(job,key=str(i)) for i in range(80)],format_job,limit=15,max_jobs=5)
+        self.assertEqual(len(batches),15)
+        self.assertTrue(all(len(jobs)<=5 for _,jobs in batches))
+        self.assertEqual(sum(len(jobs) for _,jobs in batches),75)
 
     def test_unrelated_alert_not_rewritten(self):
         self.assertEqual(telegram_entities("Career Agent: run failed."), [])
