@@ -54,6 +54,7 @@ def normalise(row, board, now):
                 date=posted.date().isoformat(),posted_at=posted.isoformat(),date_label="Posted",
                 ca_required=eligibility["ca_required"],
                 link=link,qualifications=eligibility["qualifications"],
+                eligibility_requirements=eligibility["eligibility_requirements"],eligibility_fingerprint=eligibility["eligibility_fingerprint"],
                 level=experience_text(raw),kind=clean(cat.get("commitment")) or "Not stated",
                 salary_display=lever_salary(row),source="Employer via Lever",source_board=board["slug"],remote=clean(row.get("workplaceType")).casefold()=="remote")
 

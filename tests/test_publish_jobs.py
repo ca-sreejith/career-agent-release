@@ -74,16 +74,16 @@ class JobicyTests(unittest.TestCase):
         message,entities=telegram_payload(raw)
         self.assertEqual(len(included),2)
         self.assertNotIn("southasiacareers.deloitte.com",message)
-        self.assertNotIn("See employer listing",message)
+        self.assertIn("Experience: Not confirmed — see listing",message)
         self.assertNotIn("#CommerceJobs",message)
         self.assertNotIn("────────",message)
         self.assertNotIn("| Ahmedabad |",message)
         self.assertIn("Deloitte · Ahmedabad, India",message)
-        self.assertIn("Qualifications: Any graduate",message)
+        self.assertIn("Qualifications mentioned: Any graduate",message)
         self.assertIn("Posted: 14 Dec 2026",message)
         self.assertIn("Source: Deloitte Careers · Apply ↗",message)
-        self.assertLess(message.index("Qualifications: Any graduate"),
-                        message.index("💼 Senior Consultant"))
+        self.assertLess(message.index("💼 Senior Consultant"),
+                        message.index("Qualifications mentioned: Any graduate"))
         self.assertEqual(message.count("More jobs: https://t.me/examplecareers"),1)
         data=message.encode("utf-16-le")
         def selected(e):
@@ -141,11 +141,13 @@ class JobicyTests(unittest.TestCase):
     def test_first_line_contains_qualifications_and_experience_without_inference(self):
         job = dict(normalise(fixture(), NOW), qualifications=["CA", "MBA"], level="0–1 years")
         message, _ = telegram_payload(format_job(job))
-        self.assertEqual(message.splitlines()[0], "Qualifications: CA, MBA · Experience: 0–1 years")
+        self.assertTrue(message.splitlines()[0].startswith("💼 "))
+        self.assertIn("Qualifications mentioned: CA, MBA",message)
+        self.assertIn("Experience: 0–1 years",message)
         self.assertNotIn("Qualified CA", message)
         message, _ = telegram_payload(format_job(dict(job, qualifications=[], level="See listing")))
         self.assertTrue(message.startswith("💼 "))
-        self.assertNotIn("Experience:", message)
+        self.assertIn("Experience: Not confirmed", message)
 
     def test_mobile_group_cap(self):
         job=normalise(fixture(),NOW)

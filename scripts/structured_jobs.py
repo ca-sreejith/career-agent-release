@@ -210,6 +210,7 @@ def normalise(row,page,company,hosts,now,source):
                 date=posted.date().isoformat(),posted_at=str(date),date_label="Posted",
                 expires_at=row.get("validThrough"),link=link,source=source,
                 qualifications=eligibility["qualifications"],
+                eligibility_requirements=eligibility["eligibility_requirements"],eligibility_fingerprint=eligibility["eligibility_fingerprint"],
                 ca_required=eligibility["ca_required"],level=experience_text(raw),
                 kind=clean(kind) or "See listing",remote=False)
 

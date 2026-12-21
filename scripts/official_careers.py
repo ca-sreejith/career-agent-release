@@ -69,6 +69,8 @@ def detail_id(url, firm):
 
 
 def valid_detail(candidate,markup,firm,now):
+    if re.search(r"(?i)\b(?:this (?:job|position|vacancy) (?:is no longer available|has been filled|is closed)|applications (?:are|have been) closed)\b",re.sub(r"<[^>]+>"," ",markup)):
+        return None
     name,host,prefix=OFFICIAL[firm]
     page=canonical_url(candidate.get("url",""),{host})
     if not page or not detail_id(page, firm):

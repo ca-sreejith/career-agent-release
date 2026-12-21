@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit, urlencode
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 from scripts.preview_jobs import ROLE, QUAL, clean, timestamp
 from scripts import youth4work, lever_jobs, preview_jobs, greenhouse_jobs, official_careers, board_discovery, smartrecruiters_jobs, external_careers, public_big4
 from scripts.salary import jobicy_salary
@@ -174,19 +175,20 @@ def display_source(j):
 def format_job(j):
     # Keep the exact original URL in internal batching data. The Telegram
     # transport renders it as a short text_link with the same destination.
-    lines = []
+    lines = ["💼 " + display_title(j), _line(j["company"]) + " · " + display_location(j)]
     qualifications = ", ".join(_line(q) for q in j.get("qualifications", []) if _known(q))
-    eligibility = []
-    if qualifications:
-        eligibility.append("Qualifications: " + qualifications)
-    if experience := _known(j.get("level")):
-        eligibility.append("Experience: " + experience)
-    if eligibility:
-        lines.append(" · ".join(eligibility))
-    lines.extend([
-        "💼 " + display_title(j),
-        _line(j["company"]) + " · " + display_location(j),
-    ])
+    labels={"required":"Required","required_all":"Required (all)","alternative":"Alternatives mentioned","preferred":"Preferred","mentioned":"Qualification mentioned"}
+    requirements=j.get("eligibility_requirements",[])
+    if requirements:
+        for item in requirements:
+            credentials=", ".join(item["credentials"])
+            lines.append(labels.get(item["condition"],"Qualification mentioned")+": "+credentials)
+    elif qualifications:
+        lines.append("Qualifications mentioned: "+qualifications+" (confirm requirements)")
+    experience=_known(j.get("level"))
+    lines.append("Experience: "+(experience or "Not confirmed — see listing"))
+    category=experience_category(j)
+    if category!="Unconfirmed": lines.append(category)
     if kind := _known(j.get("kind")):
         lines.append(kind)
     salary = _known(j.get("salary_display"))
@@ -196,13 +198,87 @@ def format_job(j):
         lines.append("Salary: " + salary)
     if j.get("date"):
         lines.append("Posted: " + readable_posting_date(j))
-    lines.append("Source: " + display_source(j) + " · Apply / full eligibility: " + _line(j["link"]))
+    if j.get("_applications"):
+        lines.append("Source: "+display_source(j)+" · "+str(len(j["_applications"]))+" requisitions")
+        for n,application in enumerate(j["_applications"],1):
+            lines.append("Apply "+str(n)+": "+_line(application["link"]))
+    else:
+        lines.append("Source: " + display_source(j) + " · Apply / full eligibility: " + _line(j["link"]))
     if j.get("discovered_on"):
         boards = {"linkedin":"LinkedIn","indeed":"Indeed","naukri":"Naukri"}
         labels = [boards[x] for x in j["discovered_on"] if x in boards]
         if labels:
             lines.append("Also on: " + ", ".join(labels))
     return "\n".join(lines)
+
+
+def experience_category(job):
+    """Do not classify a missing experience field as fresher eligibility."""
+    value=_known(job.get("level"))
+    if re.search(r"\b(?:fresher|entry.level|no experience required)\b",value,re.I):
+        return "#EntryLevel"
+    m=re.match(r"(?:minimum\s+|at least\s+)?(\d+)\s*(?:[-–]\s*\d+|\+)?\s*years?\b",value,re.I)
+    if m:
+        return "#EntryLevel" if int(m[1])==0 else "#Experienced"
+    return "Unconfirmed"
+
+
+def grouped_public_batches(jobs, footer, limit=MAX_POSTS):
+    """Group only exact material evidence, never suppress different requisitions.
+    Pack at most five visible cards, twelve verified IDs per card; all links are retained.
+    """
+    groups={}
+    for j in jobs:
+        fingerprint=j.get("eligibility_fingerprint")
+        material=(j.get("company"),j.get("source"),j.get("source_board"),j.get("title"),j.get("geo"),
+                  j.get("date"),j.get("posted_at"),j.get("level"),j.get("kind"),j.get("salary_display"),j.get("salary"),
+                  j.get("expires_at"),j.get("remote"),j.get("ca_required"),fingerprint)
+        key=material if fingerprint else ("individual",j["key"])
+        groups.setdefault(key,[]).append(j)
+    cards=[]
+    for rows in groups.values():
+        for i in range(0,len(rows),12):
+            chunk=rows[i:i+12]
+            card=dict(chunk[0])
+            if len(chunk)>1:
+                card["_applications"]=chunk
+            cards.append((card,chunk))
+    # Preserve chronological order by first appearance, group employers within individual messages.
+    batches=[]
+    current=[]
+    def render(cards):
+        header=cards[0][0]["company"]+" | Career opportunities"
+        parts=[]
+        for n,(card,_) in enumerate(cards,1):
+            part=format_job(card).replace("💼 ",f"💼 {n}. ",1)
+            # Company name is already in the header.
+            part=part.replace(_line(card["company"])+" · "+display_location(card),display_location(card),1)
+            parts.append(part)
+        tags=[]
+        for card,_ in cards:
+            tags.extend(t for t in job_tags(card).split() if t in {"#CAJobs","#TaxJobs","#AuditJobs","#FinanceJobs","#AccountingJobs","#KeralaJobs","#Internship","#Articleship"})
+        suffix=" ".join(dict.fromkeys(tags))[:120]
+        return header+"\n\n"+"\n\n────────────\n\n".join(parts)+"\n\n"+(suffix+"\n" if suffix else "")+footer
+    for card in cards:
+        candidate=current+[card]
+        fits=(len(candidate)<=5 and (not current or current[0][0]["company"]==card[0]["company"])
+              and len(render(candidate).encode("utf-16-le"))//2<=3600)
+        if not fits and current:
+            batches.append((render(current),[j for _,rows in current for j in rows]))
+            current=[]
+            if len(batches)>=limit: return batches
+        if len(render([card]).encode("utf-16-le"))//2>3600:
+            # Long application URLs should never strand a group. Fall back to single cards.
+            for row in card[1]:
+                if len(batches)>=limit: return batches
+                single=[(row,[row])]
+                if len(render(single).encode("utf-16-le"))//2<=3600:
+                    batches.append((render(single),[row]))
+            continue
+        current.append(card)
+    if current and len(batches)<limit:
+        batches.append((render(current),[j for _,rows in current for j in rows]))
+    return batches
 
 
 def public_footer():
@@ -240,7 +316,7 @@ def telegram_payload(message):
     offsets use the rendered text's UTF-16 units, including non-BMP characters.
     Admin alerts, ordinary source URLs and the visible channel URL are unchanged.
     """
-    pattern = re.compile(r"(?m)^(?P<source>Source: [^\r\n]+ · )?Apply / full eligibility: (?P<url>https://[^\s]+)$")
+    pattern = re.compile(r"(?m)^(?P<source>Source: [^\r\n]+ · )?(?:Apply / full eligibility|Apply (?P<number>\d+)): (?P<url>https://[^\s]+)$")
     pieces, links = [], []
     cursor = 0
     for match in pattern.finditer(message):
@@ -254,7 +330,7 @@ def telegram_payload(message):
         # The public listing keeps its actual source next to the short link.
         # Leave the private digest's existing link label unchanged.
         prefix = match["source"] or ""
-        label = "Apply ↗" if prefix else "View vacancy & apply"
+        label = "Apply "+match["number"]+" ↗" if match["number"] else "Apply ↗" if prefix else "View vacancy & apply"
         pieces.append(message[cursor:match.start()] + prefix)
         offset = len("".join(pieces).encode("utf-16-le"))//2
         pieces.append(label)
@@ -266,7 +342,10 @@ def telegram_payload(message):
     return display, sorted(telegram_entities(display)+links,key=lambda e:e["offset"])
 
 
-def telegram(chat, message):
+class TelegramRejected(RuntimeError):
+    """Telegram explicitly rejected the request; delivery did not occur."""
+
+def telegram(chat, message, silent=False):
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     if not token or not chat:
         raise RuntimeError("Missing Telegram configuration")
@@ -274,12 +353,19 @@ def telegram(chat, message):
         display, entities = telegram_payload(message)
         req = Request("https://api.telegram.org/bot"+token+"/sendMessage",
                       data=urlencode({"chat_id":chat,"text":display,
-                                      "disable_web_page_preview":"true",
+                                      "disable_web_page_preview":"true","disable_notification":str(silent).lower(),
                                       "entities":json.dumps(entities)}).encode(), method="POST")
         with urlopen(req, timeout=20) as resp:
             result = json.load(resp)
         if not result.get("ok"):
-            raise RuntimeError("Telegram rejected message")
+            raise TelegramRejected("Telegram rejected message")
+        return (result.get("result") or {}).get("message_id")
+    except HTTPError as exc:
+        if exc.code in (400,401,403,429):
+            raise TelegramRejected("Telegram explicitly rejected delivery") from None
+        raise RuntimeError("Telegram delivery failed or uncertain; review before retrying") from None
+    except TelegramRejected:
+        raise
     except Exception:
         raise RuntimeError("Telegram delivery failed or uncertain; review before retrying") from None
 
@@ -308,7 +394,7 @@ def configured_sources(mode, cfg, state, now):
         if mode != "publish":
             return official_careers.collect(n, boards)
         progress = state.setdefault("official_progress", {})
-        return official_careers.collect(n, boards, progress, frozenset(state.get("vacancy_queue",{})))
+        return official_careers.collect(n, boards, progress, {k:j for k,j in state.get("vacancy_queue",{}).items() if not delivery_done(j,state.get("jobs",{})) or (j.get("ca_required") and not delivery_done(j,state.get("private_ca_jobs",{})))})
 
     adapter_health=state.setdefault("adapter_health",{}) if mode=="publish" else {}
     adapters = {
@@ -435,12 +521,17 @@ def deliver_private_ca(admin, jobs, state, now):
         delivered[j["key"]] = reservation(j,now)
     save(state)
     try:
-        telegram(admin, message)
+        message_id=telegram(admin, message)
+    except TelegramRejected:
+        for j in included: delivered.pop(j["key"],None)
+        save(state)
+        return 0
     except RuntimeError:
         print("Private CA digest delivery uncertain; reservations retained.",file=sys.stderr)
         return 0
     for j in included:
         delivered[j["key"]]["status"] = "sent"
+        delivered[j["key"]]["message_id"] = message_id
     save(state)
     print(f"Private CA alerts: {len(included)} jobs sent.")
     return len(included)
@@ -535,6 +626,8 @@ def main():
         system_health.snapshot(report,state,now)
         print(f"Employer provenance gate: {len(verified)} approved; {len(unique)-len(verified)} withheld.")
         board_discovery.annotate(list(verified.values()), retained_leads, now)
+        from scripts.public_catalog import update_catalog
+        update_catalog(state, verified.values(), cfg, now)
         refresh_queue(state, verified.values(), now)
         unique = {k:j for k,j in verified.items() if k in state["vacancy_queue"]}
         save(state)
@@ -567,16 +660,22 @@ def main():
     # Oldest eligible jobs first to reduce expiry losses; bounded batches save
     # API calls and workflow minutes. Any unsent jobs stay in the durable queue.
     oldest = sorted(fresh, key=lambda j:j["date"])
-    batches = public_batches(oldest, format_job, limit=MAX_POSTS, footer=public_footer(), max_jobs=5)
+    batches = grouped_public_batches(oldest, public_footer())
     published = 0
     for message, included in batches:
         for j in included:
             state["jobs"][j["key"]] = reservation(j,now)
         save(state)
         system_health.snapshot(report,state,now)
-        telegram(channel, message)
+        try:
+            message_id=telegram(channel, message, silent=True)
+        except TelegramRejected:
+            for j in included: state["jobs"].pop(j["key"],None)
+            save(state)
+            raise
         for j in included:
             state["jobs"][j["key"]]["status"] = "sent"
+            state["jobs"][j["key"]]["message_id"] = message_id
         save(state)
         published += len(included)
         report["published"]=published

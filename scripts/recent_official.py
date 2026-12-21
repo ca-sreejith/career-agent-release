@@ -400,14 +400,47 @@ def scan_recent(board,now,memory,report,read,queued_keys=()):
             order.insert(min(len(order),2+j*4),key)
     cap=int(board.get("detail_limit",65))
     draining=bool(board.get("queue_recheck_pages") and queued)
-    order=drain_order(order,queued,repeats,cap,draining)
+    direct=[]
+    if isinstance(queued_keys,dict):
+        direct=[j for j in queued_keys.values()
+                if j.get("source_board")==firm and j.get("source")=="Official employer careers"
+                and oc.detail_id(j.get("link",""),firm)==str(j.get("source_job_id"))
+                and str(j.get("source_job_id")) not in current and fresh(j,now)]
+        direct.sort(key=lambda j:(j.get("date",""),j["key"]))
+        direct=direct[:min(15,cap//4)]
+    order=drain_order(order,queued,repeats,max(0,cap-len(direct)),draining)
     report["queued_recheck_candidates"]=len(queued)
     report["queued_rechecked"]=0
     report["queued_reverified"]=0
     if len(order)>cap:
         report.update(limited=True,limit_reason="detail_cap")
     jobs=[]
-    for key in order[:cap]:
+    report["direct_queue_checked"]=0
+    report["direct_queue_reverified"]=0
+    # Recheck approved detail URLs without rediscovering a paginated index.
+    # Do not count these detail-only checks as index coverage; require a live
+    # apply action plus exact title, date, employer and requisition identity.
+    for queued_job in direct:
+        row={"url":queued_job["link"],"title":queued_job["title"],"date":queued_job["date"],"location":queued_job["geo"]}
+        try:
+            markup,_=read(row["url"])
+            report["direct_queue_checked"]+=1
+            if not re.search(r"(?is)<(?:a|button)\b[^>]*>[^<]{0,80}\bapply(?: now| for (?:this|the) job)?\b",markup):
+                continue
+            job,result,_=detail_evidence(row,markup,firm,now)
+            if job and job["key"]==queued_job["key"]:
+                if not queued_job.get("legacy_key"): job.pop("legacy_key",None)
+                jobs.append(job)
+                report["direct_queue_reverified"]+=1
+        except (OSError,RuntimeError,ValueError,TypeError,KeyError,AttributeError) as exc:
+            report["last_error"]=oc.error_fields(exc)
+            if isinstance(exc,TimeoutError) or getattr(exc,"code",None) in (401,403,429) or str(exc)=="robots disallowed":
+                # Never continue other requests after a restriction.
+                if not isinstance(exc,TimeoutError): report["errors"]+=1
+                order=[]
+                break
+            report["errors"]+=1
+    for key in order[:max(0,cap-len(direct))]:
         row=current[key]
         entry=history[key]
         try:
