@@ -1,0 +1,29 @@
+name: Apify connection check (no scraping)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/apify-connection-check.yml'
+      - 'scripts/apify_connection_check.py'
+      - 'tests/test_apify_connection_check.py'
+permissions:
+  contents: read
+concurrency:
+  group: apify-connection-check
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify safe check implementation
+        run: python3 -m unittest discover -s tests -p test_apify_connection_check.py -q
+      - name: Validate connection and input schema
+        env:
+          APIFY_API_TOKEN: ${{ secrets.APIFY_API_TOKEN }}
+        run: python3 -m scripts.apify_connection_check
