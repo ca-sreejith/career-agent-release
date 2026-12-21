@@ -145,23 +145,50 @@ def readable_posting_date(j):
     return _line(value)
 
 
+def display_source(j):
+    """Human-readable provenance; never promote a job-board lead to official."""
+    source = _known(j.get("source"))
+    company = _known(j.get("company"))
+    if source in {"Official employer careers", browser_collection.SOURCE,
+                  barclays_jobs.SOURCE, capgemini_jobs.SOURCE, crowe_jobs.SOURCE,
+                  employer_expansion.SOURCE}:
+        portals = {
+            "deloitte": "Deloitte Careers",
+            "deloitte_usi": "Deloitte USI Careers",
+            "ey": "EY Careers",
+            "pwc_india_public": "PwC India Careers",
+            "pwc_ac": "PwC AC Careers",
+            "pwc_sdc": "PwC SDC Careers",
+            "kpmg_india": "KPMG India Careers",
+            "kpmg_kgs_public": "KPMG KGS Careers",
+            "kpmg_kdn_public": "KPMG KDN Careers",
+            "crowe_india": "Crowe Careers",
+        }
+        return portals.get(j.get("source_board")) or (company + " Careers" if company else source)
+    if source in {"Employer via Lever", "Employer via Greenhouse", "Employer via SmartRecruiters"}:
+        platform = source.removeprefix("Employer via ")
+        return company + " Careers (" + platform + ")" if company else source
+    return source or "Not stated"
+
+
 def format_job(j):
     # Keep the exact original URL in internal batching data. The Telegram
     # transport renders it as a short text_link with the same destination.
-    lines = [
+    lines = []
+    qualifications = ", ".join(_line(q) for q in j.get("qualifications", []) if _known(q))
+    eligibility = []
+    if qualifications:
+        eligibility.append("Qualifications: " + qualifications)
+    if experience := _known(j.get("level")):
+        eligibility.append("Experience: " + experience)
+    if eligibility:
+        lines.append(" · ".join(eligibility))
+    lines.extend([
         "💼 " + display_title(j),
         _line(j["company"]) + " · " + display_location(j),
-    ]
-    qualifications = ", ".join(_line(q) for q in j.get("qualifications", []) if _known(q))
-    if qualifications:
-        lines.append("Qualifications: " + qualifications)
-    details = []
-    if experience := _known(j.get("level")):
-        details.append("Experience: " + experience)
+    ])
     if kind := _known(j.get("kind")):
-        details.append(kind)
-    if details:
-        lines.append(" · ".join(details))
+        lines.append(kind)
     salary = _known(j.get("salary_display"))
     if not salary and j.get("salary"):
         salary = "₹" + _line(j["salary"]) + " lakh/year"
@@ -169,8 +196,7 @@ def format_job(j):
         lines.append("Salary: " + salary)
     if j.get("date"):
         lines.append("Posted: " + readable_posting_date(j))
-    lines.extend(["Apply / full eligibility: " + _line(j["link"]),
-                  "Source: " + _line(j.get("source") or "Jobicy")])
+    lines.append("Source: " + display_source(j) + " · Apply / full eligibility: " + _line(j["link"]))
     if j.get("discovered_on"):
         boards = {"linkedin":"LinkedIn","indeed":"Indeed","naukri":"Naukri"}
         labels = [boards[x] for x in j["discovered_on"] if x in boards]
@@ -203,7 +229,7 @@ def telegram_entities(message):
     # Bold each role title without HTML; retain explicit short channel URLs.
     for match in re.finditer(r"(?m)^💼 ([^\r\n]+)$", message):
         add(match, "bold")
-    for match in re.finditer(r"(?m)^(?:Apply / full eligibility: |Source website: |More verified commerce vacancies: |More jobs: )(https://[^\s]+)$", message):
+    for match in re.finditer(r"(?m)^(?:(?:Source: [^\r\n]+ · )?Apply / full eligibility: |Source website: |More verified commerce vacancies: |More jobs: )(https://[^\s]+)$", message):
         add(match, "url")
     return sorted(entities, key=lambda e: e["offset"])
 
@@ -214,19 +240,22 @@ def telegram_payload(message):
     offsets use the rendered text's UTF-16 units, including non-BMP characters.
     Admin alerts, ordinary source URLs and the visible channel URL are unchanged.
     """
-    pattern = re.compile(r"(?m)^Apply / full eligibility: (https://[^\s]+)$")
-    label = "View vacancy & apply"
+    pattern = re.compile(r"(?m)^(?P<source>Source: [^\r\n]+ · )?Apply / full eligibility: (?P<url>https://[^\s]+)$")
     pieces, links = [], []
     cursor = 0
     for match in pattern.finditer(message):
-        url = match[1]
+        url = match["url"]
         try:
             parsed = urlsplit(url)
             if parsed.scheme!="https" or not parsed.hostname or parsed.username or parsed.password or parsed.port not in (None,443):
                 continue
         except ValueError:
             continue
-        pieces.append(message[cursor:match.start()])
+        # The public listing keeps its actual source next to the short link.
+        # Leave the private digest's existing link label unchanged.
+        prefix = match["source"] or ""
+        label = "Apply ↗" if prefix else "View vacancy & apply"
+        pieces.append(message[cursor:match.start()] + prefix)
         offset = len("".join(pieces).encode("utf-16-le"))//2
         pieces.append(label)
         links.append({"type":"text_link","offset":offset,

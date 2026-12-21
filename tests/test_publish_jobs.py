@@ -81,14 +81,16 @@ class JobicyTests(unittest.TestCase):
         self.assertIn("Deloitte · Ahmedabad, India",message)
         self.assertIn("Qualifications: Any graduate",message)
         self.assertIn("Posted: 14 Dec 2026",message)
-        self.assertIn("Source: Official employer careers",message)
+        self.assertIn("Source: Deloitte Careers · Apply ↗",message)
+        self.assertLess(message.index("Qualifications: Any graduate"),
+                        message.index("💼 Senior Consultant"))
         self.assertEqual(message.count("More jobs: https://t.me/examplecareers"),1)
         data=message.encode("utf-16-le")
         def selected(e):
             start=e["offset"]*2
             return data[start:start+e["length"]*2].decode("utf-16-le")
         self.assertEqual([(selected(e),e["url"]) for e in entities if e["type"]=="text_link"],
-                         [("View vacancy & apply",job["link"]),("View vacancy & apply",second["link"])])
+                         [("Apply ↗",job["link"]),("Apply ↗",second["link"])])
         self.assertEqual([selected(e) for e in entities if e["type"]=="bold"],
                          ["Senior Consultant | Microsoft Power Platforms | Emerging ERP Solutions",second["title"]])
         self.assertEqual([selected(e) for e in entities if e["type"]=="url"],["https://t.me/examplecareers"])
@@ -105,12 +107,45 @@ class JobicyTests(unittest.TestCase):
         request=urlopen.call_args.args[0]
         payload=parse_qs(request.data.decode())
         self.assertNotIn(job["link"],payload["text"][0])
-        self.assertIn("View vacancy & apply",payload["text"][0])
+        self.assertIn("Source: Jobicy · Apply ↗",payload["text"][0])
         self.assertEqual([e["url"] for e in json.loads(payload["entities"][0]) if e["type"]=="text_link"],[job["link"]])
         self.assertEqual(payload["disable_web_page_preview"],["true"])
 
     def test_ordinary_admin_message_unchanged(self):
         self.assertEqual(telegram_payload("Career Agent: run failed."),("Career Agent: run failed.",[]))
+
+    def test_private_digest_keeps_existing_link_label(self):
+        url = "https://example.com/jobs/123"
+        message, entities = telegram_payload("CA alert\nApply / full eligibility: " + url)
+        self.assertEqual(message, "CA alert\nView vacancy & apply")
+        self.assertEqual(entities, [{"type":"text_link", "offset":9,
+                                    "length":20, "url":url}])
+
+    def test_source_labels_preserve_provenance(self):
+        job = normalise(fixture(), NOW)
+        for source, board, company, expected in [
+            ("Official employer careers", "ey", "EY", "EY Careers"),
+            ("Official employer browser careers", "pwc_ac", "PwC Acceleration Centres", "PwC AC Careers"),
+            ("Official employer browser careers", "kpmg_kgs_public", "KPMG Global Services", "KPMG KGS Careers"),
+            ("Official expansion careers", "bdo", "BDO", "BDO Careers"),
+            ("Employer via Lever", "paytm", "Paytm", "Paytm Careers (Lever)"),
+            ("Employer via SmartRecruiters", "wns", "WNS", "WNS Careers (SmartRecruiters)"),
+            ("LinkedIn (permitted record)", "", "Example Co", "LinkedIn (permitted record)"),
+            ("Naukri (unverified lead)", "", "Example Co", "Naukri (unverified lead)"),
+            ("", "", "Example Co", "Not stated"),
+        ]:
+            with self.subTest(source=source, board=board):
+                message, _ = telegram_payload(format_job(dict(job, source=source, source_board=board, company=company)))
+                self.assertIn("Source: " + expected + " · Apply ↗", message)
+
+    def test_first_line_contains_qualifications_and_experience_without_inference(self):
+        job = dict(normalise(fixture(), NOW), qualifications=["CA", "MBA"], level="0–1 years")
+        message, _ = telegram_payload(format_job(job))
+        self.assertEqual(message.splitlines()[0], "Qualifications: CA, MBA · Experience: 0–1 years")
+        self.assertNotIn("Qualified CA", message)
+        message, _ = telegram_payload(format_job(dict(job, qualifications=[], level="See listing")))
+        self.assertTrue(message.startswith("💼 "))
+        self.assertNotIn("Experience:", message)
 
     def test_mobile_group_cap(self):
         job=normalise(fixture(),NOW)
