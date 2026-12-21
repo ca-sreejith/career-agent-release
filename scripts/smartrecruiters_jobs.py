@@ -75,6 +75,7 @@ def normalise(row,detail,board,now):
                 posted_at=posted.isoformat(),date_label="Posted",link=link,source=SOURCE,
                 source_board=board["slug"],source_job_id=str(row["id"]),
                 qualifications=eligibility["qualifications"],
+                eligibility_requirements=eligibility["eligibility_requirements"],eligibility_fingerprint=eligibility["eligibility_fingerprint"],
                 ca_required=eligibility["ca_required"],department=department[:150],
                 kind=clean((detail.get("typeOfEmployment") or {}).get("label")) or "See listing",
                 level=clean((detail.get("experienceLevel") or {}).get("label")) or "See listing",

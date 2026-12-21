@@ -35,6 +35,7 @@ def normalise(row,board,now):
     return dict(key=key,title=title[:200],company=company[:150],geo=location[:150],
                 date=posted.date().isoformat(),date_label="Posted",posted_at=posted.isoformat(),
                 link=url,qualifications=eligibility["qualifications"],
+                eligibility_requirements=eligibility["eligibility_requirements"],eligibility_fingerprint=eligibility["eligibility_fingerprint"],
                 ca_required=eligibility["ca_required"],kind="See employer listing",level="See employer listing",
                 source="Employer via Greenhouse",remote="remote" in location.casefold())
 

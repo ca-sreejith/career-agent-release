@@ -17,7 +17,7 @@ def snapshot(report,state,now):
          "matches":v.get("matches"),"boards":v.get("boards",{})} for k,v in state.get("source_health",{}).items()}
     report["official"]={k:{f:v.get("health",{}).get(f) for f in
           ("status","last_attempt","scan_mode","pages","checked","pending","unresolved_details","outside_window","rejected","window_verified","expired_unchecked","early_career_search",
-           "queue_pages_planned","queue_pages_checked","queued_recheck_candidates","queued_rechecked","queued_reverified")}
+           "queue_pages_planned","queue_pages_checked","queued_recheck_candidates","queued_rechecked","queued_reverified","direct_queue_checked","direct_queue_reverified")}
           for k,v in state.get("official_progress",{}).items()}
     report["boards"]=state.get("board_discovery_status",{}).get("status",{})
     try:
@@ -30,6 +30,8 @@ def snapshot(report,state,now):
     report["queue_public_pending"]=sum(not delivery_done(j,state.get("jobs",{})) for j in active)
     report["queue_private_only"]=sum(delivery_done(j,state.get("jobs",{})) and
          j.get("ca_required",False) and not delivery_done(j,state.get("private_ca_jobs",{})) for j in active)
+    report["expired_unpublished"]=state.get("delivery_metrics",{}).get("expired_unpublished",0)
+    report["uncertain_over_24h"]=sum(v.get("status")=="pending" and timestamp(v.get("at")) is not None and (now-timestamp(v["at"])).total_seconds()>=86400 for name in ("jobs","private_ca_jobs") for v in state.get(name,{}).values())
     report["uncertain"]=sum(v.get("status")=="pending" for name in ("jobs","private_ca_jobs") for v in state.get(name,{}).values())
     report["legacy_suppressed"]=sum(v.get("legacy_delivery_key") in state.get("jobs",{}) for m in state.get("official_progress",{}).values() for v in m.get("ids",{}).values())
     checkpoint(report)
@@ -57,8 +59,11 @@ def format_report(r):
            f"Published: {r.get('published','not measured')} | private CA: {r.get('private','not measured')} | delivery queue: {r.get('queued','unknown')}",
            f"Queue: {r.get('queue_public_pending','unknown')} awaiting public delivery | {r.get('queue_private_only','unknown')} private CA only",
            f"Uncertain delivery reservations: {r.get('uncertain','unknown')} | legacy IDs suppressed: {r.get('legacy_suppressed','unknown')}"]
+    lines.append(f"Uncertain >24h: {r.get('uncertain_over_24h',0)} | expired without public delivery: {r.get('expired_unpublished',0)}")
     for firm,h in r.get("official",{}).items():
         lines.append(f"{firm}: {h.get('status')} | checked {h.get('checked')} | pending {h.get('pending')} | seven-day coverage certified: {h.get('window_verified') is True}")
+        if h.get("direct_queue_checked"):
+            lines.append(f"  Direct queue checks: {h.get('direct_queue_reverified',0)}/{h['direct_queue_checked']} reverified")
         if h.get("queue_pages_planned"):
             lines.append(f"  Queue recovery: {h.get('queue_pages_checked',0)}/{h['queue_pages_planned']} pages | {h.get('queued_reverified',0)} reverified of {h.get('queued_rechecked',0)} queue checks")
         if firm=="ey" and h.get("early_career_search"):

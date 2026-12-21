@@ -81,6 +81,9 @@ def refresh_queue(state, jobs, now):
     queue = state.setdefault("vacancy_queue",{})
     for key, job in list(queue.items()):
         if not fresh(job,now):
+            if not delivery_done(job,state.get("jobs",{})):
+                metrics=state.setdefault("delivery_metrics",{})
+                metrics["expired_unpublished"]=metrics.get("expired_unpublished",0)+1
             del queue[key]
     for job in jobs:
         if fresh(job,now):

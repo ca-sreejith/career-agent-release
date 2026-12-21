@@ -1,4 +1,5 @@
 """Qualification-first employer eligibility, independent of job-title taxonomy."""
+import hashlib
 import html
 import re
 from scripts.preview_jobs import QUAL
@@ -47,10 +48,11 @@ def classify(title,raw):
     """
     found=set()
     mandatory=[]
+    requirements=[]
     ca_alternatives=False
     in_section=False
     preferred_section=False
-    for line in lines(raw):
+    for line in (part.strip() for item in lines(raw) for part in item.split(";") if part.strip()):
         if END.fullmatch(line):
             in_section=False
             preferred_section=False
@@ -87,8 +89,19 @@ def classify(title,raw):
         if not explicit:
             continue
         found.update(labels)
+        stage = re.search(r"\bCA\s+(intermediate|inter|finalist|final|fresher|student|aspirant)\b",line,re.I)
+        explicit_qualified = re.search(r"\b(?:qualified CA|chartered accountant)\b",line,re.I)
+        display = [("CA "+("Intermediate" if stage[1].lower() in {"inter","intermediate"} else stage[1].title()) if stage else "Qualified CA" if explicit_qualified else "CA (stage unspecified)") if x=="CA" else x for x in labels]
+        optional = bool(OPTIONAL.search(line) or preferred_section)
+        alternative = bool(re.search(r"\bor\b|/|one of|any of|equivalent",line,re.I))
+        joint = bool(re.search(r"\band\b",line,re.I))
+        # Do not invent the relationship for complex or implicit clauses.
+        condition = "preferred" if optional and not REQUIRED.search(line) else "alternative" if alternative and not joint and not optional else "required_all" if joint and REQUIRED.search(line) and not alternative and not optional else "required" if len(labels)==1 and REQUIRED.search(line) and not optional else "mentioned"
+        entry={"condition":condition,"credentials":display}
+        if entry not in requirements:
+            requirements.append(entry)
         if "CA" in labels:
-            if OPTIONAL.search(line) or preferred_section or ALTERNATIVE.search(line) or CA_NOT_FULL.search(line):
+            if OPTIONAL.search(line) or preferred_section or ALTERNATIVE.search(line) or CA_NOT_FULL.search(line) or stage:
                 ca_alternatives=True
             elif in_section or REQUIRED.search(line):
                 mandatory.append(line)
@@ -96,6 +109,8 @@ def classify(title,raw):
             ca_alternatives=True
     if CA_TITLE.search(title or "") and not OPTIONAL.search(title) and not ALTERNATIVE.search(title):
         found.add("CA")
-        mandatory.append(title)
+        if not re.search(r"\bCA\s+(?:inter|intermediate|finalist|final|fresher)\b|(?:semi|part)[- ]qualified",title,re.I):
+            mandatory.append(title)
     return {"qualifications":[n for n in PATTERNS if n in found],
-            "ca_required":bool(mandatory and not ca_alternatives)}
+            "ca_required":bool(mandatory and not ca_alternatives), "eligibility_requirements":requirements,
+            "eligibility_fingerprint":hashlib.sha256(" ".join(lines(raw)).casefold().encode()).hexdigest()}

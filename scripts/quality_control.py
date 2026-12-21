@@ -4,7 +4,8 @@ No raw job descriptions or aggregator links are persisted in quarantine.
 import datetime as dt
 import hashlib
 from collections import Counter
-from scripts.delivery_rules import fresh, url_fingerprint
+from scripts.delivery_rules import fresh, url_fingerprint, TECH_TITLE
+from scripts.priority_jobs import FINANCE_ROLE
 from scripts.source_verification import verified_job
 from scripts.preview_jobs import timestamp
 
@@ -35,6 +36,8 @@ def review(jobs,cfg,state,now):
             reason="freshness_or_expiry"
         elif not verified_job(job,cfg,now) or not fp:
             reason="unapproved_or_invalid_source"
+        elif TECH_TITLE.search(job.get("title","")) and not (FINANCE_ROLE.search(job.get("title","")) and any(r.get("condition") in {"required","required_all","alternative"} for r in job.get("eligibility_requirements",[]))):
+            reason="technical_role_not_verified_as_commerce"
         elif not job.get("qualifications") or not job.get("title") or not job.get("geo"):
             reason="ambiguous_eligibility"
         elif job.get("status") and str(job["status"]).casefold() not in {"active","open","published"}:
