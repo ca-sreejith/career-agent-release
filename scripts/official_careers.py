@@ -8,7 +8,8 @@ import re
 import time
 import hashlib
 from concurrent.futures import ThreadPoolExecutor
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
+from http.client import IncompleteRead
 from urllib.parse import urlsplit,parse_qs,urlencode,urlunsplit,urljoin
 from urllib.robotparser import RobotFileParser
 from urllib.request import Request,build_opener,HTTPRedirectHandler
@@ -163,7 +164,22 @@ def scan(board, now, memory, report, queued_keys=()):
     deadline = time.monotonic() + seconds
     index_deadline = time.monotonic() + int(board.get("window_index_seconds",seconds*.38))
     report["stage"] = "robots"
-    rules = fetch("https://" + host + "/robots.txt", host, deadline)
+    robots_url = "https://" + host + "/robots.txt"
+    try:
+        rules = fetch(robots_url, host, deadline)
+    except HTTPError:
+        raise
+    except (URLError, TimeoutError, IncompleteRead):
+        # One bounded retry for a transient network failure, never for a
+        # rejected HTTP request or a robots policy that denies access.
+        if time.monotonic()+4>=deadline:
+            raise
+        time.sleep(2)
+        report["robots_transport_retry"]=True
+        try:
+            rules=fetch(robots_url,host,deadline)
+        except IncompleteRead:
+            raise OSError("incomplete robots response") from None
     if not re.search(r"(?im)^\s*user-agent\s*:", rules):
         raise RuntimeError("robots unavailable")
     rp = RobotFileParser()
@@ -190,6 +206,12 @@ def scan(board, now, memory, report, queued_keys=()):
                     raise
                 report["index_redirects"] = report.get("index_redirects", 0) + 1
                 url = target
+            except (URLError, TimeoutError, IncompleteRead) as exc:
+                if _ == 0 and time.monotonic()+delay+2<end:
+                    continue
+                if isinstance(exc,IncompleteRead):
+                    raise OSError("incomplete employer response") from None
+                raise
         raise RuntimeError("index redirect not approved")
 
     if board.get("recent_window") and firm in ("ey","deloitte"):

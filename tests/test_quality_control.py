@@ -44,6 +44,17 @@ class QualityTests(unittest.TestCase):
         msg=sh.format_report({"status":"finished","published":2,"official":{"ey":{"status":"partial","pending":3}}})
         self.assertIn("Published: 2",msg)
         self.assertIn("seven-day coverage certified: False",msg)
+    def test_public_and_private_queue_counts_are_separate(self):
+        a,b,c=official(1),official(2),official(3)
+        state={"vacancy_queue":{j["key"]:j for j in (a,b,c)},
+               "jobs":{a["key"]:reservation(a,NOW),b["key"]:reservation(b,NOW)},
+               "private_ca_jobs":{b["key"]:reservation(b,NOW)}}
+        with patch.object(sh,"checkpoint"):
+            r={}
+            sh.snapshot(r,state,NOW)
+        self.assertEqual(r["queued"],3)
+        self.assertEqual(r["queue_public_pending"],1)
+        self.assertEqual(r["queue_private_only"],1)
     def test_targeted_scan_never_claims_census(self):
         mem={"recent_v1":True,"identity_v2":True,"last_census":NOW.isoformat(),"ids":{str(i):{"seen":"2026-12-19","first":NOW.isoformat(),"index":0,"page":0} for i in range(1,51)}}
         pages={0:make_page("deloitte",0,25,["Dec 18, 2026"]*25)}

@@ -4,6 +4,7 @@ not an assumed date cutoff. Production delivery still requires live membership.
 """
 import datetime as dt
 import re
+from collections import Counter
 from urllib.parse import urlsplit, parse_qs, urlencode
 from scripts import official_careers as oc
 from scripts.delivery_rules import IST, fresh
@@ -77,6 +78,49 @@ def observed_page(markup, url, firm, number):
     raw=raw_rows(markup,url,firm)
     good=bool(counts and raw and counts[3]==number+1 and counts[0]==number*25+1 and counts[1]-counts[0]+1==len(raw))
     return raw,counts,good
+
+
+def queue_page_targets(history, queued_keys, memory, available_indexes, limit):
+    """Revisit pages containing undelivered IDs, rotating fairly across pages.
+
+    Stored membership is only a hint for where to look. A fresh index and
+    fresh detail must still agree before a job is returned.
+    """
+    counts=Counter((v.get("index",0),v.get("page",0)) for v in history.values()
+                   if v.get("delivery_key") in queued_keys and
+                   v.get("index",0) in available_indexes and
+                   isinstance(v.get("page",0),int) and v.get("page",0)>=0)
+    attempts=memory.setdefault("queue_page_attempts",{})
+    active={f"{i}:{n}" for i,n in counts}
+    for key in list(attempts):
+        if key not in active:
+            del attempts[key]
+    # Oldest attempt first (including never attempted); densest pages break
+    # ties, so a large backlog does not strand jobs on low-volume pages.
+    return sorted(counts,key=lambda k:(attempts.get(f"{k[0]}:{k[1]}",""),-counts[k],k))[:limit]
+
+
+def drain_order(pending, queued, repeats, cap, enabled):
+    if not enabled:
+        order=list(pending)
+        for j,key in enumerate(queued[:12]+repeats[:4]):
+            order.insert(3+j*4,key)
+        return order
+    # Prefer three delivery rechecks for each new detail while the queue is
+    # nonempty; still reserve time for fresh discovery. The existing global
+    # detail cap, per-host crawl delay and time budget are unchanged.
+    order=[]
+    remaining=list(pending)
+    backlog=list(queued)
+    while backlog or remaining:
+        order.extend(backlog[:3])
+        del backlog[:3]
+        if remaining:
+            order.append(remaining.pop(0))
+        if len(order)>=cap:
+            break
+    return list(dict.fromkeys(order+backlog+remaining+repeats[:4]))
+
 
 def scan_recent(board,now,memory,report,read,queued_keys=()):
     firm=board["id"]
@@ -252,19 +296,39 @@ def scan_recent(board,now,memory,report,read,queued_keys=()):
         diagnostics.append(d)
         retry_pages=[v.get("page",0) for v in history.values() if v.get("result")=="unresolved" and
                      (not v.get("retry_after") or timestamp(v["retry_after"])<=now)]
-        targets=(0,cursor,cursor+1,*retry_pages[:1])
-        for number in dict.fromkeys(targets):
+        searches=early_indexes(board)
+        available={0:indexes[0],**{i+1:index for i,(_,index) in enumerate(searches)}}
+        queue_limit=max(0,min(4,int(board.get("queue_recheck_pages",0))))
+        queue_targets=queue_page_targets(history,queued_keys,memory,available,queue_limit) if queue_limit else []
+        report["queue_pages_planned"]=len(queue_targets)
+        report["queue_pages_checked"]=0
+        # Always check the head and preserve at least one frontier page.
+        # Then revisit up to four known backlog pages before remaining frontier.
+        targets=list(dict.fromkeys([(0,0),(0,cursor),*queue_targets,(0,cursor+1),
+                                   *((0,n) for n in retry_pages[:1])]))
+        frontier_end=False
+        seen_targets={}
+        for i,number in targets:
+            is_queue=(i,number) in queue_targets
+            if frontier_end and not is_queue and i==0 and number!=0:
+                continue
             try:
-                raw,counts,good=visit(0,number,indexes[0])
-                d["pages"]+=1
-                d["layout_ok"] &= good
-                if counts:
+                if is_queue:
+                    memory["queue_page_attempts"][f"{i}:{number}"]=now.isoformat()
+                raw,counts,good=visit(i,number,available[i])
+                seen_targets[(i,number)]=(counts,good)
+                if is_queue:
+                    report["queue_pages_checked"]+=1
+                if i==0:
+                    d["pages"]+=1
+                    d["layout_ok"] &= good
+                if counts and i==0 and number==0:
                     d["advertised_pages"]=counts[4]
-                    if number==0 and cursor>=counts[4]:
+                    if cursor>=counts[4]:
                         d["cursor"]=1
-                        break
-                if not good or counts and counts[3]>=counts[4]:
-                    break
+                        frontier_end=True
+                if i==0 and number in (0,cursor,cursor+1) and (not good or counts and counts[3]>=counts[4]):
+                    frontier_end=True
             except (OSError,RuntimeError,ValueError) as exc:
                 report["last_error"]=oc.error_fields(exc)
                 if isinstance(exc,TimeoutError):
@@ -273,21 +337,24 @@ def scan_recent(board,now,memory,report,read,queued_keys=()):
                     report["errors"]+=1
                 if getattr(exc,"code",None) in (401,403,429) or str(exc)=="robots disallowed":
                     raise
-                break
+                if isinstance(exc,TimeoutError) or not queue_limit:
+                    break
         # The main nationwide frontier is unchanged. One independent keyword
         # head page per run exposes early-career requisitions buried in EY's
         # undated general results. It is not a separate employer or new job ID.
-        searches=early_indexes(board)
         if searches and report["pages"] and not report.get("limited") and not report["errors"]:
             n=int(memory.get("early_career_rotation",0))%len(searches)
             term,index=searches[n]
             sub=dict(index=n+1,keyword=term,pages=0,boundary=False,layout_ok=False)
             diagnostics.append(sub)
             try:
-                _,counts,good=visit(n+1,0,index)
+                if (n+1,0) in seen_targets:
+                    counts,good=seen_targets[(n+1,0)]
+                else:
+                    _,counts,good=visit(n+1,0,index)
                 sub.update(pages=1,layout_ok=good,advertised_pages=counts[4] if counts else None)
                 # An empty or malformed page does not certify zero vacancies.
-                sub["status"]="partial" if good else "no_confirmed_results"
+                sub["status"]="partial" if sub["layout_ok"] else "no_confirmed_results"
                 memory["early_career_rotation"]=(n+1)%len(searches)
             except (OSError,RuntimeError,ValueError) as exc:
                 sub.update(status="error",error=oc.error_fields(exc))
@@ -318,7 +385,8 @@ def scan_recent(board,now,memory,report,read,queued_keys=()):
         recent=sorted(pending,key=lambda k:current[k].get("date",""),reverse=True)
         oldest=sorted(pending,key=lambda k:current[k].get("date",""))
         pending=list(dict.fromkeys(k for pair in zip(recent,oldest) for k in pair))
-    queued=[k for k in current if history[k].get("delivery_key") in queued_keys and history[k].get("result")=="verified"]
+    queued=sorted((k for k in current if history[k].get("delivery_key") in queued_keys and history[k].get("result")=="verified"),
+                  key=lambda k:(history[k].get("date",""),history[k].get("checked","")))
     repeats=[k for k in current if history[k].get("result")=="verified" and k not in queued and
              now-dt.datetime.fromisoformat(history[k]["checked"])>=dt.timedelta(hours=12)]
     order=list(pending)
@@ -330,9 +398,12 @@ def scan_recent(board,now,memory,report,read,queued_keys=()):
         order=[k for k in order if k not in early_set]
         for j,key in enumerate(early_pending):
             order.insert(min(len(order),2+j*4),key)
-    for j,key in enumerate(queued[:12]+repeats[:4]):
-        order.insert(3+j*4,key)
     cap=int(board.get("detail_limit",65))
+    draining=bool(board.get("queue_recheck_pages") and queued)
+    order=drain_order(order,queued,repeats,cap,draining)
+    report["queued_recheck_candidates"]=len(queued)
+    report["queued_rechecked"]=0
+    report["queued_reverified"]=0
     if len(order)>cap:
         report.update(limited=True,limit_reason="detail_cap")
     jobs=[]
@@ -352,6 +423,10 @@ def scan_recent(board,now,memory,report,read,queued_keys=()):
                 break
             continue
         report["checked"]+=1
+        if key in queued:
+            report["queued_rechecked"]+=1
+            if job:
+                report["queued_reverified"]+=1
         entry["attempts"]=entry.get("attempts",0)+1
         if raw_date:
             entry["posted_at"]=raw_date

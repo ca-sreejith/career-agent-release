@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 from scripts.preview_jobs import timestamp
+from scripts.delivery_rules import delivery_done, fresh
 
 PATH=Path("run-health.json")
 
@@ -15,7 +16,8 @@ def snapshot(report,state,now):
     report["source_health"]={k:{"status":v.get("status"),"last_attempt":v.get("last_attempt"),
          "matches":v.get("matches"),"boards":v.get("boards",{})} for k,v in state.get("source_health",{}).items()}
     report["official"]={k:{f:v.get("health",{}).get(f) for f in
-          ("status","last_attempt","scan_mode","pages","checked","pending","unresolved_details","outside_window","rejected","window_verified","expired_unchecked","early_career_search")}
+          ("status","last_attempt","scan_mode","pages","checked","pending","unresolved_details","outside_window","rejected","window_verified","expired_unchecked","early_career_search",
+           "queue_pages_planned","queue_pages_checked","queued_recheck_candidates","queued_rechecked","queued_reverified")}
           for k,v in state.get("official_progress",{}).items()}
     report["boards"]=state.get("board_discovery_status",{}).get("status",{})
     try:
@@ -24,6 +26,10 @@ def snapshot(report,state,now):
     except (OSError,ValueError,KeyError):
         report["big4_unapproved"]=["unknown"]
     report["queued"]=len(state.get("vacancy_queue",{}))
+    active=[j for j in state.get("vacancy_queue",{}).values() if fresh(j,now)]
+    report["queue_public_pending"]=sum(not delivery_done(j,state.get("jobs",{})) for j in active)
+    report["queue_private_only"]=sum(delivery_done(j,state.get("jobs",{})) and
+         j.get("ca_required",False) and not delivery_done(j,state.get("private_ca_jobs",{})) for j in active)
     report["uncertain"]=sum(v.get("status")=="pending" for name in ("jobs","private_ca_jobs") for v in state.get(name,{}).values())
     report["legacy_suppressed"]=sum(v.get("legacy_delivery_key") in state.get("jobs",{}) for m in state.get("official_progress",{}).values() for v in m.get("ids",{}).values())
     checkpoint(report)
@@ -49,9 +55,12 @@ def format_report(r):
            f"Normalized candidates: {q.get('collected','not measured')} | passed: {q.get('passed','not measured')}",
            f"Duplicates: {q.get('duplicates',0)} | quarantine: {q.get('quarantined','not measured')}",
            f"Published: {r.get('published','not measured')} | private CA: {r.get('private','not measured')} | delivery queue: {r.get('queued','unknown')}",
+           f"Queue: {r.get('queue_public_pending','unknown')} awaiting public delivery | {r.get('queue_private_only','unknown')} private CA only",
            f"Uncertain delivery reservations: {r.get('uncertain','unknown')} | legacy IDs suppressed: {r.get('legacy_suppressed','unknown')}"]
     for firm,h in r.get("official",{}).items():
         lines.append(f"{firm}: {h.get('status')} | checked {h.get('checked')} | pending {h.get('pending')} | seven-day coverage certified: {h.get('window_verified') is True}")
+        if h.get("queue_pages_planned"):
+            lines.append(f"  Queue recovery: {h.get('queue_pages_checked',0)}/{h['queue_pages_planned']} pages | {h.get('queued_reverified',0)} reverified of {h.get('queued_rechecked',0)} queue checks")
         if firm=="ey" and h.get("early_career_search"):
             early=h["early_career_search"]
             lines.append(f"  EY early careers (SAP): {early.get('keyword')} | {early.get('status')} | {early.get('verified',0)} verified; partial")

@@ -2,6 +2,7 @@ import datetime as dt
 import json
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 from scripts import recent_official as recent, official_careers as oc
 
 NOW=dt.datetime(2026,12,19,8,tzinfo=dt.timezone.utc)
@@ -27,7 +28,7 @@ def report():
     return dict(pages=0,checked=0,errors=0,rejected=0)
 
 class RecentWindowTests(unittest.TestCase):
-    def run_scan(self,board,pages,assessment,mem=None,now=NOW):
+    def run_scan(self,board,pages,assessment,mem=None,now=NOW,queued_keys=()):
         calls=[]
         mem={} if mem is None else mem
         r=report()
@@ -40,7 +41,7 @@ class RecentWindowTests(unittest.TestCase):
                 raise AssertionError("unexpected index page")
             return "detail",url
         with patch.object(recent,"detail_evidence",side_effect=assessment):
-            jobs=recent.scan_recent(board,now,mem,r,read)
+            jobs=recent.scan_recent(board,now,mem,r,read,queued_keys)
         return jobs,r,mem,calls
 
     def test_deloitte_stops_at_confirmed_dated_boundary(self):
@@ -115,6 +116,66 @@ class RecentWindowTests(unittest.TestCase):
         row={"url":"https://careers.ey.com/ey/job/Analyst/1/","title":"Analyst","date":None}
         job,status,date=recent.detail_evidence(row,detail(description=""),"ey",NOW)
         self.assertEqual((job,status,date),(None,"unresolved","2026-12-18"))
+
+    def test_queue_rechecks_prior_pages_and_preserves_new_discovery(self):
+        board=dict(EY,queue_recheck_pages=4,detail_limit=70)
+        pages={n:make_page("ey",n,200,[None]*25) for n in (0,1,2,4,5)}
+        ids={str(i):{"seen":"2026-12-19","date":"2026-12-18","result":"verified",
+                     "first":NOW.isoformat(),"checked":NOW.isoformat(),
+                     "index":0,"page":(i-1)//25,"delivery_key":f"official:ey:{i}"}
+             for i in range(101,151)}
+        memory={"recent_v1":True,"identity_v2":True,"ids":ids}
+        queued={v["delivery_key"] for v in ids.values()}
+        def assess(row,*args):
+            return {"key":"official:ey:"+oc.detail_id(row["url"],"ey")},"verified","2026-12-18"
+        jobs,r,_,calls=self.run_scan(board,pages,assess,memory,queued_keys=queued)
+        self.assertEqual(r["queue_pages_checked"],2)
+        self.assertGreater(r["queued_reverified"],12)
+        self.assertTrue(any(job["key"] not in queued for job in jobs))
+        self.assertTrue(any("startrow=100" in url for url,index in calls if index))
+        self.assertFalse(r["window_verified"])
+
+    def test_queue_page_rotation_does_not_starve_sparse_pages(self):
+        history={str(i):{"index":0,"page":1 if i<20 else 2,"delivery_key":str(i)}
+                 for i in range(21)}
+        memory={}
+        queued=set(history)
+        self.assertEqual(recent.queue_page_targets(history,queued,memory,{0:"index"},1),[(0,1)])
+        memory["queue_page_attempts"]["0:1"]=NOW.isoformat()
+        self.assertEqual(recent.queue_page_targets(history,queued,memory,{0:"index"},1),[(0,2)])
+
+    def test_queue_order_reserves_new_intake_and_existing_cap(self):
+        pending=[f"new-{i}" for i in range(30)]
+        queued=[f"queued-{i}" for i in range(100)]
+        order=recent.drain_order(pending,queued,[],40,True)[:40]
+        self.assertEqual(sum(x.startswith("queued-") for x in order),30)
+        self.assertEqual(sum(x.startswith("new-") for x in order),10)
+
+    def test_absent_queued_record_never_delivered(self):
+        board=dict(EY,queue_recheck_pages=4)
+        pages={n:make_page("ey",n,75,[None]*25) for n in range(3)}
+        memory={"recent_v1":True,"identity_v2":True,"ids":{"999":{"seen":"2026-12-19",
+                "date":"2026-12-18","index":0,"page":0,"result":"verified","delivery_key":"official:ey:999",
+                "checked":NOW.isoformat()}}}
+        def assess(row,*args):
+            self.assertNotIn("/999/",row["url"])
+            return {"key":"official:ey:"+oc.detail_id(row["url"],"ey")},"verified","2026-12-18"
+        jobs,r,_,_=self.run_scan(board,pages,assess,memory,queued_keys={"official:ey:999"})
+        self.assertNotIn("official:ey:999",{j["key"] for j in jobs})
+        self.assertEqual(r["queued_reverified"],0)
+
+    def test_robots_transport_retry_and_denial_not_retried(self):
+        board=dict(EY,queue_recheck_pages=4)
+        with patch.object(oc,"fetch",side_effect=[URLError("transient"),RULES]) as fetch, \
+             patch.object(oc.time,"sleep"), patch.object(recent,"scan_recent",return_value=[]):
+            r=report()
+            oc.scan(board,NOW,{},r)
+            self.assertTrue(r["robots_transport_retry"])
+            self.assertEqual(fetch.call_count,2)
+        with patch.object(oc,"fetch",side_effect=HTTPError(board["index"],403,"Denied",{},None)) as fetch:
+            with self.assertRaises(HTTPError):
+                oc.scan(board,NOW,{},report())
+            self.assertEqual(fetch.call_count,1)
 
 if __name__=="__main__":
     unittest.main()

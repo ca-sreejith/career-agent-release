@@ -213,6 +213,7 @@
       "window_seconds": 230,
       "window_index_seconds": 45,
       "detail_limit": 95,
+      "queue_recheck_pages": 4,
       "early_career_keywords": [
         "summer intern",
         "internship",
